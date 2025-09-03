@@ -1,0 +1,80 @@
+/* Courses Container */
+.courses-container {
+    padding: 20px;
+    background: #e3f2fd;
+}
+
+/* Department Section */
+.department-section, .course-card {
+    background-color: #ffffff;
+    color: #222e3a;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 8px rgba(0,123,255,0.08);
+}
+
+.department-title {
+    color: #007bff;
+    border-bottom: 2px solid #00B2FF;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+    font-size: var(--title-font-size);
+}
+
+.department-title i {
+    margin-right: 10px;
+}
+
+/* Courses List */
+.courses-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+/* Course Card */
+.course-card {
+    border-left: 4px solid #00B2FF;
+}
+
+.course-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.course-info h4 {
+    color: #007bff;
+    margin-bottom: 15px;
+    font-size: var(--base-font-size);
+}
+
+/* Apply Button */
+.btn-apply {
+    background-color: #00B2FF;
+    color: #fff;
+    border: none;
+    padding: 6px 16px;
+    border-radius: 5px;
+    font-size: var(--base-font-size);
+}
+
+.btn-apply:hover {
+    background-color: #007bff;
+    color: #fff;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .courses-list {
+        grid-template-columns: 1fr;
+    }
+    
+    .department-section {
+        padding: 15px;
+    }
+    
+    .course-card {
+        padding: 15px;
+    }
+} 

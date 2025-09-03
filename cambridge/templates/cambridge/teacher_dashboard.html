@@ -1,0 +1,1698 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard - Cambridge Universal College</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --info-color: #17a2b8;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --text-color: #495057;
+        }
+        
+        body {
+            font-family: 'Open Sans', sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .top-ribbon {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+            padding: 15px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .college-logo {
+            display: flex;
+            align-items: center;
+        }
+        
+        .college-logo img {
+            height: 50px;
+            margin-right: 15px;
+        }
+        
+        .login-header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            margin: 0;
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+            color: white;
+            text-decoration: none;
+        }
+        
+        .dashboard-container {
+            display: flex;
+            min-height: calc(100vh - 80px);
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin: 20px 0 20px 20px;
+            border-radius: 12px;
+        }
+        
+        .profile-section {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 2px solid #f8f9fa;
+            margin-bottom: 30px;
+        }
+        
+        .profile-image {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 15px;
+            border: 3px solid var(--primary-color);
+        }
+        
+        .user-info h4 {
+            margin: 0 0 5px 0;
+            color: var(--dark-color);
+            font-weight: 600;
+        }
+        
+        .user-info p {
+            margin: 0;
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+        
+        .sidebar-nav .nav-item {
+            margin-bottom: 8px;
+        }
+        
+        .sidebar-nav .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            color: var(--text-color);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .sidebar-nav .nav-link:hover,
+        .sidebar-nav .nav-link.active {
+            background-color: var(--primary-color);
+            color: white;
+            transform: translateX(5px);
+        }
+        
+        .sidebar-nav .nav-link i {
+            margin-right: 12px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            margin: 20px 20px 20px 0;
+        }
+        
+        .content-section {
+            display: none;
+        }
+        
+        .content-section.active {
+            display: block;
+        }
+        
+        .welcome-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .welcome-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .welcome-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary-color), #0056b3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            margin-right: 20px;
+        }
+        
+        .welcome-text h2 {
+            margin: 0 0 10px 0;
+            color: var(--dark-color);
+            font-weight: 700;
+        }
+        
+        .welcome-text p {
+            margin: 0;
+            color: var(--secondary-color);
+            font-size: 16px;
+        }
+        
+        .units-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .unit-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            padding: 25px;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .unit-card.compact {
+            padding: 20px;
+        }
+        
+        .unit-card.compact .unit-header {
+            margin-bottom: 15px;
+        }
+        
+        .unit-card.compact .unit-icon {
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            min-height: 40px;
+            font-size: 16px;
+            margin-right: 12px;
+        }
+        
+        .unit-card.compact .unit-info h4 {
+            font-size: 16px;
+            margin-bottom: 3px;
+        }
+        
+        .unit-card.compact .unit-info .unit-code {
+            font-size: 13px;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .unit-card.compact .btn-manage {
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+        
+        .unit-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+            border-color: var(--primary-color);
+        }
+        
+        .unit-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .unit-icon {
+            width: 50px;
+            height: 50px;
+            min-width: 50px;
+            min-height: 50px;
+            background: linear-gradient(135deg, var(--success-color), #1e7e34);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            margin-right: 15px;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .unit-icon i {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 20px;
+            line-height: 1;
+        }
+        
+        .unit-info h4 {
+            margin: 0 0 5px 0;
+            color: var(--dark-color);
+            font-weight: 600;
+        }
+        
+        .unit-info p {
+            margin: 0;
+            color: var(--secondary-color);
+            font-size: 14px;
+        }
+        
+        .unit-details {
+            margin-bottom: 20px;
+        }
+        
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f8f9fa;
+        }
+        
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            color: var(--secondary-color);
+            font-weight: 500;
+        }
+        
+        .detail-value {
+            color: var(--dark-color);
+            font-weight: 600;
+        }
+        
+        .btn-manage {
+            background: linear-gradient(135deg, var(--primary-color), #0056b3);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s ease;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .btn-manage:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,123,255,0.3);
+            color: white;
+            text-decoration: none;
+        }
+        
+        .no-units-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            padding: 60px 30px;
+            text-align: center;
+            color: var(--secondary-color);
+        }
+        
+        .no-units-card i {
+            font-size: 48px;
+            color: #dee2e6;
+            margin-bottom: 20px;
+        }
+        
+        .no-units-card h3 {
+            color: var(--dark-color);
+            margin-bottom: 15px;
+        }
+        
+        .footer {
+            background: white;
+            text-align: center;
+            padding: 20px;
+            color: var(--secondary-color);
+            border-top: 1px solid #e9ecef;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                margin: 10px;
+                order: 2;
+            }
+            
+            .main-content {
+                margin: 10px;
+                order: 1;
+            }
+            
+            .units-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Footer Styles */
+        .footer {
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            padding: 20px 0;
+            margin-top: 40px;
+            text-align: center;
+        }
+        
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .footer-main {
+            color: #6c757d;
+            font-size: 14px;
+        }
+        
+        .footer-developed-by {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .developed-by-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #6c757d;
+            text-decoration: none;
+            font-size: 12px;
+            transition: color 0.3s ease;
+            padding: 8px 12px;
+            border-radius: 6px;
+            background: rgba(108, 117, 125, 0.1);
+        }
+        
+        .developed-by-link:hover {
+            color: #495057;
+            text-decoration: none;
+            background: rgba(108, 117, 125, 0.15);
+        }
+        
+        .byteflow-logo {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            background: #fff;
+            border-radius: 8px;
+            padding: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #e9ecef;
+            margin-right: 8px;
+        }
+        
+        /* Responsive footer */
+        @media (max-width: 768px) {
+            .footer-content {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .footer-developed-by {
+                flex-direction: column;
+                gap: 6px;
+            }
+            
+            .developed-by-link {
+                font-size: 11px;
+                padding: 6px 10px;
+            }
+            
+            .byteflow-logo {
+                width: 80px;
+                height: 80px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Ribbon -->
+    <div class="top-ribbon">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-4">
+                    <div class="college-logo">
+                        <img src="{% static 'cambridge/images/logo.png' %}" alt="Cambridge Universal College Logo">
+                        <div class="login-header">
+                            <h1>Cambridge Universal College</h1>
+                            <p class="subtitle">Teacher Portal</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-center">
+                    <h4>Karibu Kianzala, {{ teacher.teacher_name }}</h4>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="{% url 'cambridge:teacher_logout' %}" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="profile-section">
+                <img src="{% static 'cambridge/images/profilephoto.png' %}" alt="Profile" class="profile-image">
+                <div class="user-info">
+                    <h4>{{ teacher.teacher_name }}</h4>
+                    <p>{{ teacher.teacher_id }}</p>
+                    <p>{{ teacher.department }}</p>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" onclick="showSection('dashboard')">
+                            <i class="fas fa-tachometer-alt"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showSection('units')">
+                            <i class="fas fa-book"></i> My Units
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showSection('results')">
+                            <i class="fas fa-chart-line"></i> Results
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'cambridge:registered_student_results_entry' %}">
+                            <i class="fas fa-edit"></i> Results Entry
+                        </a>
+                    </li>
+                    {% if system_settings.teacher_self_assignment_enabled %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showSection('self-assign')">
+                            <i class="fas fa-plus-circle"></i> Select Units
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Dashboard Section -->
+            <div id="dashboard" class="content-section active">
+                <div class="welcome-card">
+                    <div class="welcome-header">
+                        <div class="welcome-icon">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                        </div>
+                        <div class="welcome-text">
+                            <h2>Welcome to Your Dashboard</h2>
+                            <p>Manage your assigned units and student results</p>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <i class="fas fa-book fa-3x text-primary mb-3"></i>
+                                    <h5 class="card-title">Assigned Units</h5>
+                                    <p class="card-text display-6 text-primary">{{ assigned_units.count }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <i class="fas fa-users fa-3x text-success mb-3"></i>
+                                    <h5 class="card-title">Total Students</h5>
+                                    <p class="card-text display-6 text-success">360</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <i class="fas fa-calendar fa-3x text-info mb-3"></i>
+                                    <h5 class="card-title">Current Semester</h5>
+                                    <p class="card-text display-6 text-info">{{ current_semester }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <i class="fas fa-edit fa-3x text-warning mb-3"></i>
+                                    <h5 class="card-title">Results Entry</h5>
+                                    <a href="{% url 'cambridge:registered_student_results_entry' %}" class="btn btn-warning btn-sm mt-2">
+                                        <i class="fas fa-arrow-right"></i> Enter Results
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Teacher Attendance Section -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0"><i class="fas fa-clock"></i> Daily Attendance</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="d-grid">
+                                                <button id="signInBtn" class="btn btn-success btn-lg" onclick="signIn()">
+                                                    <i class="fas fa-sign-in-alt"></i> Sign In
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="d-grid">
+                                                <button id="signOutBtn" class="btn btn-danger btn-lg" onclick="signOut()" disabled>
+                                                    <i class="fas fa-sign-out-alt"></i> Sign Out
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-3">
+                                        <div class="col-12">
+                                            <div id="attendanceStatus" class="alert alert-info text-center">
+                                                <i class="fas fa-info-circle"></i> Loading attendance status...
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Weekly Attendance Report Section -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header bg-info text-white">
+                                    <h5 class="mb-0"><i class="fas fa-calendar-week"></i> Weekly Attendance Report</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row mb-3">
+                                        <div class="col-12">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="text-muted">Current Week: <span id="weekRange">Loading...</span></span>
+                                                <button id="refreshWeeklyReport" class="btn btn-outline-primary btn-sm" onclick="loadWeeklyAttendanceReport()">
+                                                    <i class="fas fa-sync-alt"></i> Refresh
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-striped table-hover">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>Day of the Week</th>
+                                                    <th>Sign In Time</th>
+                                                    <th>Sign Out Time</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="weeklyAttendanceTableBody">
+                                                <tr>
+                                                    <td colspan="4" class="text-center">
+                                                        <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                                            <span class="visually-hidden">Loading...</span>
+                                                        </div>
+                                                        Loading weekly attendance report...
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Units Section -->
+            <div id="units" class="content-section">
+                <div class="welcome-card">
+                    <h3 class="mb-4"><i class="fas fa-book"></i> My Assigned Units</h3>
+                    
+                    {% if assigned_units %}
+                        <div class="units-grid">
+                            {% for assignment in assigned_units %}
+                                <div class="unit-card compact">
+                                    <div class="unit-header">
+                                        <div class="unit-icon">
+                                            <i class="fas fa-book"></i>
+                                        </div>
+                                        <div class="unit-info">
+                                            <h4>{{ assignment.unit.unit_name }}</h4>
+                                            <p class="unit-code">{{ assignment.unit.unit_code }}</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <a href="{% url 'cambridge:teacher_unit_students' assignment.unit.unit_code %}" class="btn-manage">
+                                        <i class="fas fa-users"></i> Manage Students
+                                    </a>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="no-units-card">
+                            <i class="fas fa-book-open"></i>
+                            <h3>No Units Assigned</h3>
+                            <p>You don't have any units assigned for the current semester.</p>
+                            <p>Please contact the administration to get assigned to units.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Results Section -->
+            <div id="results" class="content-section">
+                <div class="welcome-card">
+                    <h3 class="mb-4"><i class="fas fa-chart-line"></i> Results Management</h3>
+                    
+                    <!-- Selection Controls -->
+                    <div class="row mb-4">
+                        <div class="col-md-5 mb-3">
+                            <label for="resultsSubject" class="form-label">Select Subject/Unit:</label>
+                            <select id="resultsSubject" class="form-select" required>
+                                <option value="">-- Select Subject --</option>
+                                {% for assignment in assigned_units %}
+                                    <option value="{{ assignment.unit.unit_code }}">{{ assignment.unit.unit_name }} ({{ assignment.unit.unit_code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="resultsSemester" class="form-label">Select Semester:</label>
+                            <select id="resultsSemester" class="form-select" required>
+                                <option value="">-- Select Semester --</option>
+                                {% for i in "123456" %}
+                                    <option value="{{ forloop.counter }}">Semester {{ forloop.counter }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="button" class="btn btn-primary w-100" id="loadResultsBtn" disabled>
+                                <i class="fas fa-search"></i> Load Results
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Results Table -->
+                    <div id="resultsTableContainer" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Results for <span id="selectedResultsSubject"></span> - Semester <span id="selectedResultsSemester"></span></strong>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Student Name</th>
+                                        <th>Course Code</th>
+                                        <th>Marks</th>
+                                        <th>Grade</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="resultsTableBody">
+                                    <!-- Results will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Export Options -->
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <button type="button" class="btn btn-success" id="exportResultsBtn">
+                                    <i class="fas fa-download"></i> Export Results
+                                </button>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <span class="text-muted">Total Students: <span id="totalStudentsCount">0</span></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Loading Spinner -->
+                    <div id="resultsLoadingSpinner" class="text-center py-5" style="display: none;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Loading results...</p>
+                    </div>
+                    
+                    <!-- No Results Message -->
+                    <div id="noResultsMessage" class="alert alert-warning" style="display: none;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>No results found</strong> for the selected criteria.
+                    </div>
+                    
+                    <!-- Initial Message -->
+                    <div id="initialResultsMessage" class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>Select a subject and semester above to view student results.</strong>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Self-Assign Units Section -->
+            {% if system_settings.teacher_self_assignment_enabled %}
+            <div id="self-assign" class="content-section">
+                <div class="welcome-card">
+                    <h3 class="mb-4"><i class="fas fa-plus-circle"></i> Self-Assign Units</h3>
+                    
+                    <!-- Search Bar -->
+                    <div class="row mb-4">
+                        <div class="col-md-8">
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                                <input type="text" class="form-control" id="unitSearchInput" placeholder="Type to search for available units (minimum 2 characters)...">
+                            </div>
+                            <small class="text-muted">Live search will start after typing 2 or more characters</small>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-primary w-100" id="searchUnitsBtn">
+                                <i class="fas fa-search"></i> Search Units
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Available Units List -->
+                    <div id="unitsListContainer" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Available units for assignment</strong>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Unit Code</th>
+                                        <th>Unit Name</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="unitsTableBody">
+                                    <!-- Units will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Loading Spinner -->
+                    <div id="unitsLoadingSpinner" class="text-center py-5" style="display: none;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Searching units...</p>
+                    </div>
+                    
+                    <!-- No Units Message -->
+                    <div id="noUnitsMessage" class="alert alert-warning" style="display: none;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>No units found</strong> matching your search criteria.
+                    </div>
+                    
+                    <!-- Initial Message -->
+                    <div id="initialUnitsMessage" class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>Search for units above to assign them to yourself.</strong>
+                    </div>
+                    
+                    <!-- My Assigned Units Section -->
+                    <div class="mt-5">
+                        <h4 class="mb-3"><i class="fas fa-book"></i> My Currently Assigned Units</h4>
+                        
+                        {% if assigned_units %}
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Unit Code</th>
+                                            <th>Unit Name</th>
+                                            <th>Semester</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for assignment in assigned_units %}
+                                            <tr>
+                                                <td>{{ assignment.unit.unit_code }}</td>
+                                                <td>{{ assignment.unit.unit_name }}</td>
+                                                <td>{{ assignment.semester }}</td>
+                                                <td>
+                                                    <span class="badge bg-success">Assigned</span>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <strong>No units currently assigned</strong> to you.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-main">
+                <span>&copy; 2024 Cambridge Universal College - Teacher Portal</span>
+            </div>
+            <div class="footer-developed-by">
+                <a href="https://byteflowsolutions.co.ke" target="_blank" rel="noopener noreferrer" class="developed-by-link">
+                    <img src="{% static 'cambridge/images/byteflow-logo.png' %}" alt="Byteflow Solutions" class="byteflow-logo">
+                    <span>Developed and Powered by Byteflow Solutions</span>
+                </a>
+            </div>
+        </div>
+    </footer>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function showSection(sectionId) {
+            // Hide all sections
+            const sections = document.querySelectorAll('.content-section');
+            sections.forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionId).classList.add('active');
+            
+            // Update sidebar navigation
+            const navLinks = document.querySelectorAll('.sidebar-nav .nav-link');
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+            });
+            
+            // Find and activate the clicked link
+            event.target.classList.add('active');
+        }
+        
+        // Results Management functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const resultsSubject = document.getElementById('resultsSubject');
+            const resultsSemester = document.getElementById('resultsSemester');
+            const loadResultsBtn = document.getElementById('loadResultsBtn');
+            const resultsTableContainer = document.getElementById('resultsTableContainer');
+            const resultsLoadingSpinner = document.getElementById('resultsLoadingSpinner');
+            const noResultsMessage = document.getElementById('noResultsMessage');
+            const initialResultsMessage = document.getElementById('initialResultsMessage');
+            const resultsTableBody = document.getElementById('resultsTableBody');
+            const exportResultsBtn = document.getElementById('exportResultsBtn');
+            const totalStudentsCount = document.getElementById('totalStudentsCount');
+            
+            // Update load button state
+            function updateLoadResultsButtonState() {
+                const hasSubject = resultsSubject && resultsSubject.value;
+                const hasSemester = resultsSemester && resultsSemester.value;
+                
+                if (loadResultsBtn) {
+                    loadResultsBtn.disabled = !(hasSubject && hasSemester);
+                }
+            }
+            
+            // Add event listeners for form controls
+            if (resultsSubject) {
+                resultsSubject.addEventListener('change', updateLoadResultsButtonState);
+            }
+            if (resultsSemester) {
+                resultsSemester.addEventListener('change', updateLoadResultsButtonState);
+            }
+            
+            // Load results button click handler
+            if (loadResultsBtn) {
+                loadResultsBtn.addEventListener('click', loadResults);
+            }
+            
+            // Export results button click handler
+            if (exportResultsBtn) {
+                exportResultsBtn.addEventListener('click', exportResults);
+            }
+            
+            function loadResults() {
+                const subject = resultsSubject.value;
+                const semester = resultsSemester.value;
+                
+                if (!subject || !semester) {
+                    showAlert('Please select both subject and semester.', 'warning');
+                    return;
+                }
+                
+                // Show loading spinner
+                resultsLoadingSpinner.style.display = 'block';
+                resultsTableContainer.style.display = 'none';
+                noResultsMessage.style.display = 'none';
+                initialResultsMessage.style.display = 'none';
+                
+                // Update display labels
+                document.getElementById('selectedResultsSubject').textContent = resultsSubject.options[resultsSubject.selectedIndex].text;
+                document.getElementById('selectedResultsSemester').textContent = semester;
+                
+                // Fetch results for the selected criteria
+                fetch(`{% url 'cambridge:load_teacher_results' %}?subject=${subject}&semester=${semester}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        resultsLoadingSpinner.style.display = 'none';
+                        
+                        if (data.success) {
+                            if (data.results && data.results.length > 0) {
+                                displayResults(data.results);
+                                resultsTableContainer.style.display = 'block';
+                                exportResultsBtn.disabled = false;
+                            } else {
+                                noResultsMessage.style.display = 'block';
+                                exportResultsBtn.disabled = true;
+                            }
+                        } else {
+                            showAlert(data.message || 'Error loading results.', 'danger');
+                            exportResultsBtn.disabled = true;
+                        }
+                    })
+                    .catch(error => {
+                        resultsLoadingSpinner.style.display = 'none';
+                        showAlert('Error loading results: ' + error.message, 'danger');
+                        exportResultsBtn.disabled = true;
+                    });
+            }
+            
+            function displayResults(results) {
+                resultsTableBody.innerHTML = '';
+                totalStudentsCount.textContent = results.length;
+                
+                results.forEach((result, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${result.student_name}</td>
+                        <td>${result.course_code}</td>
+                        <td>${result.marks}</td>
+                        <td>
+                            <span class="badge ${getGradeClass(result.grade)}">${result.grade}</span>
+                        </td>
+                    `;
+                    resultsTableBody.appendChild(row);
+                });
+            }
+            
+            function getGradeClass(grade) {
+                switch(grade) {
+                    case 'A': return 'bg-success';
+                    case 'B': return 'bg-info';
+                    case 'C': return 'bg-warning';
+                    case 'D': return 'bg-warning';
+                    case 'F': return 'bg-danger';
+                    default: return 'bg-secondary';
+                }
+            }
+            
+            function exportResults() {
+                const subject = resultsSubject.value;
+                const semester = resultsSemester.value;
+                
+                if (!subject || !semester) {
+                    showAlert('Please load results before exporting.', 'warning');
+                    return;
+                }
+                
+                // Create CSV content
+                const table = document.querySelector('#resultsTableContainer table');
+                const rows = Array.from(table.querySelectorAll('tr'));
+                
+                let csvContent = "data:text/csv;charset=utf-8,";
+                
+                rows.forEach(row => {
+                    const cells = Array.from(row.querySelectorAll('td, th'));
+                    const rowData = cells.map(cell => `"${cell.textContent.trim()}"`).join(',');
+                    csvContent += rowData + '\r\n';
+                });
+                
+                // Create download link
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement('a');
+                link.setAttribute('href', encodedUri);
+                link.setAttribute('download', `results_${subject}_semester_${semester}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                showAlert('Results exported successfully!', 'success');
+            }
+            
+            function showAlert(message, type) {
+                console.log('Showing alert:', message, type); // Debug log
+                const alertDiv = document.createElement('div');
+                alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+                alertDiv.innerHTML = `
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                const container = document.querySelector('.welcome-card');
+                if (container) {
+                    container.insertBefore(alertDiv, container.firstChild);
+                }
+                
+                // Auto-dismiss after 5 seconds
+                setTimeout(() => {
+                    if (alertDiv.parentNode) {
+                        alertDiv.remove();
+                    }
+                }, 5000);
+            }
+        });
+        
+        // Self-Assign Units functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const unitSearchInput = document.getElementById('unitSearchInput');
+            const searchUnitsBtn = document.getElementById('searchUnitsBtn');
+            const unitsListContainer = document.getElementById('unitsListContainer');
+            const unitsLoadingSpinner = document.getElementById('unitsLoadingSpinner');
+            const noUnitsMessage = document.getElementById('noUnitsMessage');
+            const initialUnitsMessage = document.getElementById('initialUnitsMessage');
+            const unitsTableBody = document.getElementById('unitsTableBody');
+            
+            let searchTimeout;
+            
+            // Search units button click handler
+            if (searchUnitsBtn) {
+                searchUnitsBtn.addEventListener('click', searchUnits);
+            }
+            
+            // Live search functionality with debouncing
+            if (unitSearchInput) {
+                unitSearchInput.addEventListener('input', function() {
+                    clearTimeout(searchTimeout);
+                    const searchTerm = this.value.trim();
+                    
+                    if (searchTerm.length >= 2) {
+                        searchTimeout = setTimeout(() => {
+                            searchUnits();
+                        }, 500); // 500ms delay for live search
+                    } else if (searchTerm.length === 0) {
+                        // Clear results when search is empty
+                        unitsListContainer.style.display = 'none';
+                        noUnitsMessage.style.display = 'none';
+                        initialUnitsMessage.style.display = 'block';
+                    }
+                });
+                
+                // Enter key handler for search input
+                unitSearchInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        clearTimeout(searchTimeout);
+                        searchUnits();
+                    }
+                });
+            }
+            
+            function searchUnits() {
+                const searchTerm = unitSearchInput.value.trim();
+                
+                if (!searchTerm) {
+                    showAlert('Please enter a search term.', 'warning');
+                    return;
+                }
+                
+                // Show loading spinner
+                unitsLoadingSpinner.style.display = 'block';
+                unitsListContainer.style.display = 'none';
+                noUnitsMessage.style.display = 'none';
+                initialUnitsMessage.style.display = 'none';
+                
+                // Fetch units for the search term
+                fetch(`{% url 'cambridge:search_available_units' %}?search=${encodeURIComponent(searchTerm)}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        unitsLoadingSpinner.style.display = 'none';
+                        
+                        if (data.success) {
+                            if (data.units && data.units.length > 0) {
+                                displayUnits(data.units);
+                                unitsListContainer.style.display = 'block';
+                            } else {
+                                noUnitsMessage.style.display = 'block';
+                            }
+                        } else {
+                            showAlert(data.message || 'Error searching units.', 'danger');
+                        }
+                    })
+                    .catch(error => {
+                        unitsLoadingSpinner.style.display = 'none';
+                        showAlert('Error searching units: ' + error.message, 'danger');
+                    });
+            }
+            
+            function displayUnits(units) {
+                unitsTableBody.innerHTML = '';
+                
+                if (units.length === 0) {
+                    noUnitsMessage.style.display = 'block';
+                    noUnitsMessage.innerHTML = `
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>No available units found</strong> matching your search criteria. All matching units are already assigned to teachers.
+                    `;
+                    return;
+                }
+                
+                units.forEach((unit, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><strong>${unit.unit_code}</strong></td>
+                        <td>${unit.unit_name}</td>
+                        <td>
+                            <span class="badge bg-success">
+                                <i class="fas fa-check"></i> Available
+                            </span>
+                        </td>
+                        <td>
+                            <button class="btn btn-success btn-sm" onclick="assignUnit('${unit.unit_code}', '${unit.unit_name}')">
+                                <i class="fas fa-plus"></i> Assign to Me
+                            </button>
+                        </td>
+                    `;
+                    unitsTableBody.appendChild(row);
+                });
+            }
+            
+            // Global function for unit assignment
+            window.assignUnit = function(unitCode, unitName) {
+                if (!confirm(`Are you sure you want to assign unit "${unitName}" (${unitCode}) to yourself?`)) {
+                    return;
+                }
+                
+                // Show loading state on the button
+                const button = event.target.closest('button');
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Assigning...';
+                button.disabled = true;
+                
+                fetch('{% url "cambridge:assign_unit_to_teacher" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        unit_code: unitCode
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showAlert(data.message, 'success');
+                        // Refresh the page to update the assigned units list
+                        setTimeout(() => {
+                            location.reload();
+                        }, 1500);
+                    } else {
+                        showAlert(data.message || 'Error assigning unit.', 'danger');
+                        // Reset button state
+                        button.innerHTML = originalText;
+                        button.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    showAlert('Error assigning unit: ' + error.message, 'danger');
+                    // Reset button state
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                });
+            };
+            
+            // Helper function to get CSRF token
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+            
+            // Teacher Attendance Functions
+            // Initialize attendance status on page load
+            document.addEventListener('DOMContentLoaded', function() {
+                // Set default state immediately
+                setDefaultButtonState();
+                
+                // Then try to load actual status
+                setTimeout(() => {
+                    initializeAttendanceStatus();
+                }, 100);
+            });
+            
+            function loadAttendanceStatus() {
+                fetch('{% url "cambridge:get_teacher_attendance_status" %}')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Don't call updateAttendanceUI here to avoid conflicts
+                            console.log('Attendance status loaded:', data);
+                        } else {
+                            showAlert('Error loading attendance status: ' + data.message, 'danger');
+                        }
+                    })
+                    .catch(error => {
+                        showAlert('Error loading attendance status: ' + error.message, 'danger');
+                    });
+            }
+            
+            function updateAttendanceUI(data) {
+                const signInBtn = document.getElementById('signInBtn');
+                const signOutBtn = document.getElementById('signOutBtn');
+                const statusDiv = document.getElementById('attendanceStatus');
+                
+                // Handle Sign In button state
+                if (data.sign_in_disabled) {
+                    signInBtn.disabled = true;
+                    signInBtn.classList.remove('btn-success');
+                    signInBtn.classList.add('btn-secondary');
+                    signInBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Signed In';
+                } else if (data.sign_in_enabled) {
+                    signInBtn.disabled = false;
+                    signInBtn.classList.remove('btn-secondary');
+                    signInBtn.classList.add('btn-success');
+                    signInBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
+                }
+                
+                // Handle Sign Out button state
+                if (data.sign_out_disabled) {
+                    signOutBtn.disabled = true;
+                    signOutBtn.classList.remove('btn-danger');
+                    signOutBtn.classList.add('btn-secondary');
+                    signOutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Signed Out';
+                } else if (data.sign_out_enabled) {
+                    signOutBtn.disabled = false;
+                    signOutBtn.classList.remove('btn-secondary');
+                    signOutBtn.classList.add('btn-danger');
+                    signOutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Sign Out';
+                }
+                
+                // Update status message
+                if (data.status === 'signed_in') {
+                    if (data.time_restriction) {
+                        // Cannot sign out yet - show warning with specific message
+                        statusDiv.className = 'alert alert-warning text-center';
+                        statusDiv.innerHTML = `
+                            <i class="fas fa-clock"></i> ${data.message}
+                            <br><small class="text-muted">Time remaining: ${data.hours_remaining} hours</small>
+                        `;
+                    } else {
+                        // Can sign out now
+                        statusDiv.className = 'alert alert-success text-center';
+                        statusDiv.innerHTML = `<i class="fas fa-check-circle"></i> ${data.message}`;
+                    }
+                } else {
+                    // Teacher is signed out
+                    statusDiv.className = 'alert alert-info text-center';
+                    statusDiv.innerHTML = `<i class="fas fa-info-circle"></i> ${data.message}`;
+                }
+            }
+            
+            // Define showAlert function first
+            function showAlert(message, type) {
+                console.log('Showing alert:', message, type); // Debug log
+                const alertDiv = document.createElement('div');
+                alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+                alertDiv.innerHTML = `
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                const container = document.querySelector('.welcome-card');
+                if (container) {
+                    container.insertBefore(alertDiv, container.firstChild);
+                }
+                
+                // Auto-dismiss after 5 seconds
+                setTimeout(() => {
+                    if (alertDiv.parentNode) {
+                        alertDiv.remove();
+                    }
+                }, 5000);
+            }
+            
+            // Initialize attendance status on page load
+            function initializeAttendanceStatus() {
+                console.log('Loading attendance status...');
+                
+                // Add timeout to prevent hanging
+                const timeoutPromise = new Promise((_, reject) => {
+                    setTimeout(() => reject(new Error('Request timeout')), 5000);
+                });
+                
+                const fetchPromise = fetch('{% url "cambridge:get_teacher_attendance_status" %}');
+                
+                Promise.race([fetchPromise, timeoutPromise])
+                    .then(response => {
+                        console.log('Response status:', response.status);
+                        return response.json();
+                    })
+                    .then(data => {
+                        console.log('Attendance status data:', data);
+                        if (data.success) {
+                            updateButtonStates(data);
+                        } else {
+                            console.log('Attendance status failed:', data.message);
+                            setDefaultButtonState();
+                        }
+                    })
+                    .catch(error => {
+                        console.log('Error loading attendance status:', error);
+                        setDefaultButtonState();
+                    });
+            }
+            
+            // Set default button state
+            function setDefaultButtonState() {
+                const signInBtn = document.getElementById('signInBtn');
+                const signOutBtn = document.getElementById('signOutBtn');
+                const statusDiv = document.getElementById('attendanceStatus');
+                
+                if (signInBtn && signOutBtn && statusDiv) {
+                    signInBtn.disabled = false;
+                    signInBtn.classList.remove('btn-secondary');
+                    signInBtn.classList.add('btn-success');
+                    signInBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
+                    
+                    signOutBtn.disabled = true;
+                    signOutBtn.classList.remove('btn-danger');
+                    signOutBtn.classList.add('btn-secondary');
+                    signOutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Sign Out';
+                    
+                    statusDiv.className = 'alert alert-info text-center';
+                    statusDiv.innerHTML = '<i class="fas fa-info-circle"></i> Ready to sign in';
+                }
+            }
+            
+            // Update button states based on attendance status
+            function updateButtonStates(data) {
+                const signInBtn = document.getElementById('signInBtn');
+                const signOutBtn = document.getElementById('signOutBtn');
+                const statusDiv = document.getElementById('attendanceStatus');
+                
+                if (data.status === 'signed_in') {
+                    // Teacher is signed in
+                    signInBtn.disabled = true;
+                    signInBtn.classList.add('btn-secondary');
+                    signInBtn.classList.remove('btn-success');
+                    signInBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Signed In';
+                    
+                    signOutBtn.disabled = false;
+                    signOutBtn.classList.remove('btn-secondary');
+                    signOutBtn.classList.add('btn-danger');
+                    signOutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Sign Out';
+                    
+                    if (data.time_restriction) {
+                        statusDiv.className = 'alert alert-warning text-center';
+                        statusDiv.innerHTML = `<i class="fas fa-clock"></i> ${data.message}`;
+                    } else {
+                        statusDiv.className = 'alert alert-success text-center';
+                        statusDiv.innerHTML = `<i class="fas fa-check-circle"></i> ${data.message}`;
+                    }
+                } else {
+                    // Teacher is signed out
+                    signInBtn.disabled = false;
+                    signInBtn.classList.remove('btn-secondary');
+                    signInBtn.classList.add('btn-success');
+                    signInBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
+                    
+                    signOutBtn.disabled = true;
+                    signOutBtn.classList.remove('btn-danger');
+                    signOutBtn.classList.add('btn-secondary');
+                    signOutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Sign Out';
+                    
+                    statusDiv.className = 'alert alert-info text-center';
+                    statusDiv.innerHTML = `<i class="fas fa-info-circle"></i> ${data.message}`;
+                }
+            }
+            
+            // Global functions for attendance
+            window.loadWeeklyAttendanceReport = function() {
+                const tableBody = document.getElementById('weeklyAttendanceTableBody');
+                const weekRange = document.getElementById('weekRange');
+                const refreshBtn = document.getElementById('refreshWeeklyReport');
+                
+                // Show loading state
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="text-center">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            Loading weekly attendance report...
+                        </td>
+                    </tr>
+                `;
+                
+                // Disable refresh button
+                refreshBtn.disabled = true;
+                refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+                
+                fetch('{% url "cambridge:get_teacher_weekly_attendance" %}')
+                    .then(response => response.json())
+                    .then(data => {
+                        refreshBtn.disabled = false;
+                        refreshBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Refresh';
+                        
+                        if (data.success) {
+                            // Update week range
+                            weekRange.textContent = `${data.week_start} to ${data.week_end}`;
+                            
+                            // Clear table and populate with data
+                            tableBody.innerHTML = '';
+                            
+                            data.attendance_data.forEach(record => {
+                                const row = document.createElement('tr');
+                                
+                                // Determine status and styling
+                                let statusClass = 'text-muted';
+                                let statusText = 'No Record';
+                                let statusIcon = 'fas fa-times-circle';
+                                
+                                if (record.has_record) {
+                                    if (record.sign_out_time === "Not signed out") {
+                                        statusClass = 'text-warning';
+                                        statusText = 'Currently Signed In';
+                                        statusIcon = 'fas fa-clock';
+                                    } else if (record.sign_out_time === "Never left School") {
+                                        statusClass = 'text-danger';
+                                        statusText = 'Never Left School';
+                                        statusIcon = 'fas fa-exclamation-triangle';
+                                    } else {
+                                        statusClass = 'text-success';
+                                        statusText = 'Completed';
+                                        statusIcon = 'fas fa-check-circle';
+                                    }
+                                }
+                                
+                                row.innerHTML = `
+                                    <td><strong>${record.day_name}</strong></td>
+                                    <td>${record.sign_in_time}</td>
+                                    <td>${record.sign_out_time}</td>
+                                    <td>
+                                        <span class="${statusClass}">
+                                            <i class="${statusIcon}"></i> ${statusText}
+                                        </span>
+                                    </td>
+                                `;
+                                tableBody.appendChild(row);
+                            });
+                        } else {
+                            tableBody.innerHTML = `
+                                <tr>
+                                    <td colspan="4" class="text-center text-danger">
+                                        <i class="fas fa-exclamation-triangle"></i> Error loading attendance report: ${data.message}
+                                    </td>
+                                </tr>
+                            `;
+                        }
+                    })
+                    .catch(error => {
+                        refreshBtn.disabled = false;
+                        refreshBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Refresh';
+                        
+                        tableBody.innerHTML = `
+                            <tr>
+                                <td colspan="4" class="text-center text-danger">
+                                    <i class="fas fa-exclamation-triangle"></i> Error loading attendance report: ${error.message}
+                                </td>
+                            </tr>
+                        `;
+                    });
+            };
+            
+            // Load weekly attendance report on page load
+            document.addEventListener('DOMContentLoaded', function() {
+                // Load weekly attendance report after a short delay
+                setTimeout(() => {
+                    loadWeeklyAttendanceReport();
+                }, 500);
+            });
+            
+            window.signIn = function() {
+                const signInBtn = document.getElementById('signInBtn');
+                
+                // Disable button and show loading state
+                signInBtn.disabled = true;
+                signInBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing In...';
+                
+                fetch('{% url "cambridge:teacher_sign_in" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Sign in response:', data);
+                    if (data.success) {
+                        // Success - update button states and stop loading
+                        updateButtonStates(data);
+                        showAlert('Welcome to Work! Sign in recorded at ' + data.time_in, 'success');
+                    } else {
+                        // Already signed in or error
+                        updateButtonStates(data);
+                        showAlert(data.message, 'warning');
+                    }
+                })
+                .catch(error => {
+                    // Error - reset button state
+                    signInBtn.disabled = false;
+                    signInBtn.classList.remove('btn-secondary');
+                    signInBtn.classList.add('btn-success');
+                    signInBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
+                    
+                    showAlert('Error signing in: ' + error.message, 'danger');
+                });
+            };
+            
+            window.signOut = function() {
+                const signOutBtn = document.getElementById('signOutBtn');
+                
+                // Disable button and show loading state
+                signOutBtn.disabled = true;
+                signOutBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing Out...';
+                
+                fetch('{% url "cambridge:teacher_sign_out" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Sign out response:', data);
+                    if (data.success) {
+                        // Success - update button states and stop loading
+                        updateButtonStates(data);
+                        showAlert('Goodbye! Sign out recorded at ' + data.time_out, 'success');
+                    } else {
+                        // Time restriction or error
+                        if (data.time_restriction) {
+                            // Show popup for time restriction
+                            showAlert(data.message, 'warning');
+                        } else {
+                            showAlert(data.message, 'warning');
+                        }
+                        
+                        // Reset button state but keep it enabled
+                        signOutBtn.disabled = false;
+                        signOutBtn.classList.remove('btn-secondary');
+                        signOutBtn.classList.add('btn-danger');
+                        signOutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Sign Out';
+                    }
+                })
+                .catch(error => {
+                    // Error - reset button state
+                    signOutBtn.disabled = false;
+                    signOutBtn.classList.remove('btn-secondary');
+                    signOutBtn.classList.add('btn-danger');
+                    signOutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Sign Out';
+                    
+                    showAlert('Error signing out: ' + error.message, 'danger');
+                });
+            };
+            
+
+        });
+    </script>
+</body>
+</html> 

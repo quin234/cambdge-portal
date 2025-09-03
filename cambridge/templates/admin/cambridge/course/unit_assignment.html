@@ -1,0 +1,501 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    .dual-list-container {
+        display: flex;
+        gap: 20px;
+        margin: 20px 0;
+        height: 500px;
+    }
+    
+    .list-panel {
+        flex: 1;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        background: white;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .list-header {
+        background: #f8f9fa;
+        padding: 15px;
+        border-bottom: 1px solid #ddd;
+        border-radius: 8px 8px 0 0;
+        font-weight: 600;
+        color: #495057;
+    }
+    
+    .search-container {
+        padding: 10px 15px;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .search-input {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        font-size: 14px;
+    }
+    
+    .search-input:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
+    }
+    
+    .list-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0;
+    }
+    
+    .unit-item {
+        padding: 12px 15px;
+        border-bottom: 1px solid #f1f3f4;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .unit-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .unit-item.selected {
+        background-color: #e3f2fd;
+        border-left: 4px solid #2196f3;
+    }
+    
+    .unit-code {
+        font-weight: 600;
+        color: #2196f3;
+        font-size: 14px;
+    }
+    
+    .unit-name {
+        color: #495057;
+        font-size: 13px;
+        margin-top: 2px;
+    }
+    
+    .unit-info {
+        flex: 1;
+    }
+    
+    .arrow-icon {
+        color: #6c757d;
+        font-size: 12px;
+    }
+    
+    .empty-message {
+        padding: 40px 20px;
+        text-align: center;
+        color: #6c757d;
+        font-style: italic;
+    }
+    
+    .action-buttons {
+        padding: 15px;
+        border-top: 1px solid #eee;
+        display: flex;
+        gap: 10px;
+    }
+    
+    .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.2s;
+    }
+    
+    .btn-primary {
+        background: #007bff;
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        background: #0056b3;
+        color: white;
+    }
+    
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .btn-danger:hover {
+        background: #c82333;
+        color: white;
+    }
+    
+    .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+    
+    .status-message {
+        padding: 10px 15px;
+        margin: 10px 0;
+        border-radius: 4px;
+        display: none;
+    }
+    
+    .status-success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+    
+    .status-error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+    
+    .loading {
+        display: none;
+        text-align: center;
+        padding: 20px;
+    }
+    
+    .spinner {
+        border: 2px solid #f3f3f3;
+        border-top: 2px solid #007bff;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 10px;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .header-info {
+        background: #e8f5e8;
+        border: 1px solid #c8e6c9;
+        border-radius: 6px;
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .header-info h3 {
+        margin: 0 0 10px 0;
+        color: #2e7d32;
+    }
+    
+    .header-info p {
+        margin: 0;
+        color: #388e3c;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <div class="header-info">
+        <h3>📚 Unit Assignment Interface</h3>
+        <p><strong>Course:</strong> {{ course.course_name }} ({{ course.course_code }})</p>
+        <p><strong>Current Units:</strong> {{ assigned_units.count }} assigned</p>
+    </div>
+    
+    <div id="statusMessage" class="status-message"></div>
+    
+    <div class="dual-list-container">
+        <!-- Available Units Panel -->
+        <div class="list-panel">
+            <div class="list-header">
+                📋 Available Units ({{ available_units.count }})
+            </div>
+            <div class="search-container">
+                <input type="text" id="availableSearch" class="search-input" placeholder="Search available units...">
+            </div>
+            <div class="list-content" id="availableUnitsList">
+                {% for unit in available_units %}
+                <div class="unit-item" data-unit-code="{{ unit.unit_code }}" data-unit-name="{{ unit.unit_name }}">
+                    <div class="unit-info">
+                        <div class="unit-code">{{ unit.unit_code }}</div>
+                        <div class="unit-name">{{ unit.unit_name }}</div>
+                    </div>
+                    <div class="arrow-icon">→</div>
+                </div>
+                {% empty %}
+                <div class="empty-message">No available units to assign</div>
+                {% endfor %}
+            </div>
+            <div class="action-buttons">
+                <button type="button" class="btn btn-primary" id="assignBtn" disabled>
+                    Assign Selected
+                </button>
+            </div>
+        </div>
+        
+        <!-- Assigned Units Panel -->
+        <div class="list-panel">
+            <div class="list-header">
+                ✅ Assigned Units ({{ assigned_units.count }})
+            </div>
+            <div class="search-container">
+                <input type="text" id="assignedSearch" class="search-input" placeholder="Search assigned units...">
+            </div>
+            <div class="list-content" id="assignedUnitsList">
+                {% for unit in assigned_units %}
+                <div class="unit-item" data-unit-code="{{ unit.unit_code }}" data-unit-name="{{ unit.unit_name }}">
+                    <div class="unit-info">
+                        <div class="unit-code">{{ unit.unit_code }}</div>
+                        <div class="unit-name">{{ unit.unit_name }}</div>
+                    </div>
+                    <div class="arrow-icon">←</div>
+                </div>
+                {% empty %}
+                <div class="empty-message">No units assigned yet</div>
+                {% endfor %}
+            </div>
+            <div class="action-buttons">
+                <button type="button" class="btn btn-danger" id="removeBtn" disabled>
+                    Remove Selected
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Processing...</p>
+    </div>
+    
+    <div style="margin-top: 20px;">
+        <a href="{% url 'admin:cambridge_course_change' course.id %}" class="btn btn-primary">
+            ← Back to Course Details
+        </a>
+        <a href="{% url 'admin:cambridge_course_changelist' %}" class="btn">
+            ← Back to Course List
+        </a>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const availableList = document.getElementById('availableUnitsList');
+    const assignedList = document.getElementById('assignedUnitsList');
+    const assignBtn = document.getElementById('assignBtn');
+    const removeBtn = document.getElementById('removeBtn');
+    const availableSearch = document.getElementById('availableSearch');
+    const assignedSearch = document.getElementById('assignedSearch');
+    const statusMessage = document.getElementById('statusMessage');
+    const loading = document.getElementById('loading');
+    
+    let selectedAvailable = null;
+    let selectedAssigned = null;
+    
+    // Search functionality
+    function filterUnits(searchInput, listElement) {
+        const searchTerm = searchInput.value.toLowerCase();
+        const items = listElement.querySelectorAll('.unit-item');
+        
+        items.forEach(item => {
+            const unitCode = item.getAttribute('data-unit-code').toLowerCase();
+            const unitName = item.getAttribute('data-unit-name').toLowerCase();
+            
+            if (unitCode.includes(searchTerm) || unitName.includes(searchTerm)) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+    
+    availableSearch.addEventListener('input', () => filterUnits(availableSearch, availableList));
+    assignedSearch.addEventListener('input', () => filterUnits(assignedSearch, assignedList));
+    
+    // Selection handling
+    function selectItem(item, isAvailable) {
+        // Clear previous selections
+        if (isAvailable) {
+            availableList.querySelectorAll('.unit-item').forEach(i => i.classList.remove('selected'));
+            selectedAvailable = item;
+            selectedAssigned = null;
+            assignedList.querySelectorAll('.unit-item').forEach(i => i.classList.remove('selected'));
+        } else {
+            assignedList.querySelectorAll('.unit-item').forEach(i => i.classList.remove('selected'));
+            selectedAssigned = item;
+            selectedAvailable = null;
+            availableList.querySelectorAll('.unit-item').forEach(i => i.classList.remove('selected'));
+        }
+        
+        item.classList.add('selected');
+        updateButtonStates();
+    }
+    
+    function updateButtonStates() {
+        assignBtn.disabled = !selectedAvailable;
+        removeBtn.disabled = !selectedAssigned;
+    }
+    
+    // Click handlers
+    availableList.addEventListener('click', function(e) {
+        const item = e.target.closest('.unit-item');
+        if (item) {
+            selectItem(item, true);
+        }
+    });
+    
+    assignedList.addEventListener('click', function(e) {
+        const item = e.target.closest('.unit-item');
+        if (item) {
+            selectItem(item, false);
+        }
+    });
+    
+    // Double-click handlers
+    availableList.addEventListener('dblclick', function(e) {
+        const item = e.target.closest('.unit-item');
+        if (item) {
+            assignUnit(item);
+        }
+    });
+    
+    assignedList.addEventListener('dblclick', function(e) {
+        const item = e.target.closest('.unit-item');
+        if (item) {
+            removeUnit(item);
+        }
+    });
+    
+    // Button handlers
+    assignBtn.addEventListener('click', function() {
+        if (selectedAvailable) {
+            assignUnit(selectedAvailable);
+        }
+    });
+    
+    removeBtn.addEventListener('click', function() {
+        if (selectedAssigned) {
+            removeUnit(selectedAssigned);
+        }
+    });
+    
+    // API functions
+    function assignUnit(item) {
+        const unitCode = item.getAttribute('data-unit-code');
+        
+        showLoading(true);
+        
+        fetch(`{% url 'admin:course_assign_unit' course.id %}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ unit_code: unitCode })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showStatus(data.message, 'success');
+                // Move item from available to assigned
+                item.remove();
+                selectedAvailable = null;
+                updateButtonStates();
+                updateCounts();
+            } else {
+                showStatus(data.message, 'error');
+            }
+        })
+        .catch(error => {
+            showStatus('Error assigning unit: ' + error.message, 'error');
+        })
+        .finally(() => {
+            showLoading(false);
+        });
+    }
+    
+    function removeUnit(item) {
+        const unitCode = item.getAttribute('data-unit-code');
+        
+        showLoading(true);
+        
+        fetch(`{% url 'admin:course_remove_unit' course.id %}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ unit_code: unitCode })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showStatus(data.message, 'success');
+                // Move item from assigned to available
+                item.remove();
+                selectedAssigned = null;
+                updateButtonStates();
+                updateCounts();
+            } else {
+                showStatus(data.message, 'error');
+            }
+        })
+        .catch(error => {
+            showStatus('Error removing unit: ' + error.message, 'error');
+        })
+        .finally(() => {
+            showLoading(false);
+        });
+    }
+    
+    function showStatus(message, type) {
+        statusMessage.textContent = message;
+        statusMessage.className = `status-message status-${type}`;
+        statusMessage.style.display = 'block';
+        
+        setTimeout(() => {
+            statusMessage.style.display = 'none';
+        }, 3000);
+    }
+    
+    function showLoading(show) {
+        loading.style.display = show ? 'block' : 'none';
+    }
+    
+    function updateCounts() {
+        const availableCount = availableList.querySelectorAll('.unit-item').length;
+        const assignedCount = assignedList.querySelectorAll('.unit-item').length;
+        
+        document.querySelector('.list-header').textContent = `📋 Available Units (${availableCount})`;
+        document.querySelectorAll('.list-header')[1].textContent = `✅ Assigned Units (${assignedCount})`;
+    }
+    
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    // Initialize
+    updateButtonStates();
+});
+</script>
+{% endblock %} 

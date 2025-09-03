@@ -1,0 +1,207 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    .unit-assignment-section {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    
+    .unit-assignment-section h3 {
+        color: #495057;
+        margin-bottom: 15px;
+        font-size: 18px;
+        font-weight: 600;
+    }
+    
+    .unit-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+    }
+    
+    .unit-card {
+        background: white;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        padding: 15px;
+        transition: all 0.2s ease;
+    }
+    
+    .unit-card:hover {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        border-color: #007bff;
+    }
+    
+    .unit-card.selected {
+        background: #e3f2fd;
+        border-color: #2196f3;
+    }
+    
+    .unit-code {
+        font-weight: bold;
+        color: #1976d2;
+        font-size: 14px;
+    }
+    
+    .unit-name {
+        color: #424242;
+        margin-top: 5px;
+        font-size: 13px;
+    }
+    
+    .assignment-info {
+        margin-top: 10px;
+        font-size: 12px;
+        color: #666;
+    }
+    
+    .quick-actions {
+        margin-top: 20px;
+        padding: 15px;
+        background: #e8f5e8;
+        border-radius: 6px;
+        border: 1px solid #c8e6c9;
+    }
+    
+    .quick-actions h4 {
+        color: #2e7d32;
+        margin-bottom: 10px;
+        font-size: 16px;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .btn-action {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-primary {
+        background: #007bff;
+        color: white;
+    }
+    
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+    
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+    
+    .btn-warning {
+        background: #ffc107;
+        color: #212529;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .stat-card {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 15px;
+        text-align: center;
+    }
+    
+    .stat-number {
+        font-size: 24px;
+        font-weight: bold;
+        color: #007bff;
+    }
+    
+    .stat-label {
+        color: #6c757d;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block field_sets %}
+{{ block.super }}
+
+{% if original %}
+<div class="unit-assignment-section">
+    <h3>📚 Unit Assignment Overview</h3>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number">{{ original.units.count }}</div>
+            <div class="stat-label">Total Units Assigned</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ original.teacherunitassignment_set.filter.is_active.count }}</div>
+            <div class="stat-label">Active Assignments</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ original.teacherunitassignment_set.count }}</div>
+            <div class="stat-label">Total Assignments</div>
+        </div>
+    </div>
+    
+    <div class="quick-actions">
+        <h4>🚀 Quick Actions</h4>
+        <div class="action-buttons">
+            <a href="{% url 'admin:cambridge_teacherunitassignment_add' %}?teacher={{ original.pk }}" class="btn-action btn-primary">
+                ➕ Add New Assignment
+            </a>
+            <a href="{% url 'admin:cambridge_teacherunitassignment_changelist' %}?teacher__id__exact={{ original.pk }}" class="btn-action btn-info">
+                📋 View All Assignments
+            </a>
+            <a href="{% url 'admin:cambridge_unit_changelist' %}" class="btn-action btn-success">
+                📚 Manage Units
+            </a>
+            <a href="{% url 'admin:cambridge_courseunit_changelist' %}" class="btn-action btn-warning">
+                🎓 Course-Unit Relations
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block inline_field_sets %}
+{{ block.super }}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add custom styling to the units field
+    const unitsField = document.querySelector('#id_units');
+    if (unitsField) {
+        unitsField.style.minHeight = '200px';
+        unitsField.style.width = '100%';
+    }
+    
+    // Add helpful tooltips and styling
+    const unitOptions = document.querySelectorAll('#id_units option');
+    unitOptions.forEach(option => {
+        option.style.padding = '8px';
+        option.style.margin = '2px 0';
+    });
+});
+</script>
+{% endblock %} 

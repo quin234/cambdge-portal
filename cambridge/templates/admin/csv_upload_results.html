@@ -1,0 +1,181 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block content %}
+<div class="module">
+    <h2>Import Results from CSV</h2>
+    
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    <div class="form-container">
+        <form action="." method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="csv_file"><strong>Select CSV File:</strong></label>
+                <input type="file" name="csv_file" id="csv_file" accept=".csv" required class="form-control">
+            </div>
+            
+            <div class="csv-format-info">
+                <h4>CSV Format Requirements:</h4>
+                <p>Your CSV file should have the following columns:</p>
+                <ul>
+                    <li><strong>StudentID</strong> - Must match existing student IDs in the database</li>
+                    <li><strong>UnitCode</strong> - Must match existing unit codes in the database</li>
+                    <li><strong>Total</strong> - Total marks (integer)</li>
+                    <li><strong>Grade</strong> - Grade (A, B, C, D, E, F)</li>
+                    <li><strong>Term</strong> - Semester/Term (e.g., "1", "2")</li>
+                </ul>
+                
+                <h5>Example CSV Format:</h5>
+                <pre>StudentID,UnitCode,Total,Grade,Term
+VAC/009/25A,TAX,68,B,1
+VIJAC/224/25A,TAX,86,A,1
+VIJAC/214/25A,FAG,27,E,1</pre>
+            </div>
+            
+            <div class="import-options">
+                <h4>Import Options:</h4>
+                <ul>
+                    <li>✅ <strong>Create new results</strong> for student-unit-semester combinations that don't exist</li>
+                    <li>✅ <strong>Update existing results</strong> if the same student-unit-semester combination exists</li>
+                    <li>⚠️ <strong>Skip invalid rows</strong> and continue with the import</li>
+                    <li>📊 <strong>Detailed report</strong> showing created, updated, and error counts</li>
+                </ul>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Import CSV</button>
+                <a href="{% url 'admin:cambridge_result_changelist' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+    
+    <div class="export-section">
+        <h3>Export Results</h3>
+        <p>Download all current results as a CSV file:</p>
+        <a href="{% url 'admin:cambridge_result_export_csv' %}" class="btn btn-success">Export Results CSV</a>
+    </div>
+</div>
+
+<style>
+    .form-container {
+        max-width: 800px;
+        margin: 20px 0;
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+    
+    .form-group {
+        margin-bottom: 20px;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+    
+    .csv-format-info {
+        margin: 20px 0;
+        padding: 15px;
+        background: #e3f2fd;
+        border-left: 4px solid #2196f3;
+        border-radius: 4px;
+    }
+    
+    .csv-format-info pre {
+        background: #f5f5f5;
+        padding: 10px;
+        border-radius: 4px;
+        overflow-x: auto;
+    }
+    
+    .import-options {
+        margin: 20px 0;
+        padding: 15px;
+        background: #f3e5f5;
+        border-left: 4px solid #9c27b0;
+        border-radius: 4px;
+    }
+    
+    .import-options ul {
+        margin: 10px 0;
+        padding-left: 20px;
+    }
+    
+    .form-actions {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid #ddd;
+    }
+    
+    .btn {
+        padding: 10px 20px;
+        margin-right: 10px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-primary {
+        background: #007bff;
+        color: white;
+    }
+    
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+    
+    .export-section {
+        margin-top: 30px;
+        padding: 20px;
+        background: #d4edda;
+        border-radius: 8px;
+        border-left: 4px solid #28a745;
+    }
+    
+    .alert {
+        padding: 15px;
+        margin-bottom: 20px;
+        border-radius: 4px;
+    }
+    
+    .alert-success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+    
+    .alert-warning {
+        background: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeaa7;
+    }
+    
+    .alert-error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+</style>
+{% endblock %} 

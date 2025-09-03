@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registered Units Report - Cambridge Universal College</title>
+    {% load static %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: white;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { margin: 0; padding: 0; }
+            .letterhead-img { width: 100%; height: 150px; }
+            .container { max-width: none; margin: 0; padding: 0 20px; }
+            .student-info { margin-bottom: 15px; padding: 10px; }
+            .student-info-sections { margin-bottom: 10px; gap: 10px; }
+            .student-info-section { padding: 8px; }
+            .student-info-section h4 { font-size: 12px; margin-bottom: 8px; }
+            .units-table { font-size: 11px; margin-top: 10px; }
+            .units-table th, .units-table td { padding: 4px 1px; }
+            .report-title { margin: 8px 0 10px 0; }
+            .report-title h1 { font-size: 16px; }
+            .report-title .subtitle { font-size: 12px; }
+            .unit-type-badge { padding: 3px 8px; font-size: 10px; }
+            .summary-row { font-size: 11px; }
+        }
+
+        .print-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+        }
+
+        /* .letterhead {
+            margin-bottom: 1px;
+        } */
+
+        .letterhead-img {
+            max-width: 100%;
+            /* height: auto; */
+            /* max-height: 100px; */
+        }
+
+        .report-title {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .report-title h1 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .report-title .subtitle {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .student-info-sections {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .student-info-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .student-info-section h4 {
+            color: #495057;
+            margin-bottom: 15px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .student-info-section table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .student-info-section td {
+            padding: 8px 0;
+            border-bottom: 1px solid #dee2e6;
+            font-size: 12px;
+        }
+
+        .student-info-section td:first-child {
+            font-weight: 600;
+            color: #495057;
+            width: 40%;
+        }
+
+        .student-info-section td:last-child {
+            color: #6c757d;
+        }
+
+        .units-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            border: 1px solid #dee2e6;
+        }
+
+        .units-table th {
+            background: #c9c9c9;
+            color: rgb(0, 0, 0);
+            padding: 8px 6px;
+            text-align: center;
+            border: 1px solid #333;
+            font-weight: bold;
+        }
+
+        .units-table td {
+            padding: 4px 8px;
+            border: 1px solid #ddd;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .units-table tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+
+        .unit-type-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .unit-type-core { background-color: #d4edda; color: #155724; }
+        .unit-type-elective { background-color: #d1ecf1; color: #0c5460; }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .bg-success { background-color: #d4edda; color: #155724; }
+        .bg-warning { background-color: #fff3cd; color: #856404; }
+
+        .text-muted {
+            color: #6c757d !important;
+            font-size: 10px;
+        }
+
+        .summary-row {
+            background-color: #f8f9fa !important;
+            font-weight: bold;
+            border-top: 2px solid #dee2e6;
+        }
+
+        .page-content {
+            page-break-inside: avoid;
+        }
+
+        .print-actions {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            margin: 0 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .semester-filter {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .semester-filter select {
+            padding: 8px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+
+        .semester-filter label {
+            font-weight: 600;
+            margin-right: 10px;
+            color: #495057;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="page-content">
+        <div class="print-header">
+            <div class="letterhead">
+                <img src="{% static 'cambridge/images/LetterHeadResults.png' %}" alt="Cambridge Universal College Registered Units" class="letterhead-img">
+            </div>
+        </div>
+
+        <div class="report-title">
+            <h1><i class="fas fa-book"></i> EXAMINATION CARD</h1>
+            <!-- <p class="subtitle">Registration for Semester {{ selected_semester|default:"All Semesters" }}</p> -->
+        </div>
+
+        <div class="student-info-sections">
+            <div class="student-info-section">
+                <!-- <h4><i class="fas fa-user"></i> Student Information</h4> -->
+                <table>
+                    <tr>
+                        <td><strong>Name:</strong></td>
+                        <td>{{ student.student_name }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>ADM.No:</strong></td>
+                        <td>{{ student.studentID }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Course:</strong></td>
+                        <td>{{ student.course.course_name }}</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="student-info-section">
+                <!-- <h4><i class="fas fa-info-circle"></i> Report Details</h4> -->
+                <table>
+                    <tr>
+                        <td><strong>Semester:</strong></td>
+                        <td>Semester {{ selected_semester }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Total Units:</strong></td>
+                        <td>{{ total_units }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Generated:</strong></td>
+                        <td>{% now "M j, Y g:i A" %}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="semester-filter no-print">
+            <label for="semesterFilter"><strong>Select Semester:</strong></label>
+            <select id="semesterFilter" onchange="changeSemester()">
+                {% for semester in semesters %}
+                    <option value="{{ semester }}" {% if semester == selected_semester %}selected{% endif %}>
+                        Semester {{ semester }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="print-actions no-print">
+            <button onclick="window.print()" class="btn btn-primary">
+                <i class="fas fa-print"></i> Print Units
+            </button>
+            <a href="{% url 'cambridge:download_registered_units_pdf' %}?semester={{ selected_semester }}" class="btn btn-success">
+                <i class="fas fa-download"></i> Download PDF
+            </a>
+            <a href="{% url 'cambridge:dashboard' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <table class="units-table">
+            <thead>
+                <tr>
+                    <th style="width: 15%;">Unit Code</th>
+                    <th style="width: 60%;">Unit Name</th>
+                    <!-- <th style="width: 15%;">Unit Type</th> -->
+                    <th style="width: 10%;">Signature</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if registered_units %}
+                    {% for unit in registered_units %}
+                        <tr>
+                            <td>{{ unit.unit_code }}</td>
+                            <td style="text-align:left;">{{ unit.unit.unit_name }}</td>
+                            <td>
+                                <!-- <span class="unit-type-badge unit-type-{{ unit.is_core|yesno:'core,elective' }}">
+                                    {{ unit.is_core|yesno:'Core,Elective' }}
+                                </span> -->
+                            </td>
+                            <!-- <td>
+                                <span class="badge bg-success">Signature</span>
+                                <br><small class="text-muted">{{ unit.registration_date|date:"M j, Y" }}</small>
+                            </td> -->
+                        </tr>
+                    {% endfor %}
+                    <!-- Summary row -->
+                    <!-- <tr class="summary-row">
+                        <td colspan="2"><strong>Summary</strong></td>
+                        <td><strong>Core: {{ core_units }} | Elective: {{ elective_units }}</strong></td>
+                        <td><strong>Total: {{ total_units }}</strong></td>
+                    </tr> -->
+                {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 20px;">
+                            <em>No units registered for the this semester.</em>
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+
+        <div class="print-header">
+            <div class="letterhead">
+                <img src="{% static 'cambridge/images/FOOTERUNITREG.png' %}" alt="Cambridge Universal College Registered Units" class="ResultFooter-img">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function changeSemester() {
+    const semester = document.getElementById('semesterFilter').value;
+    const currentUrl = new URL(window.location);
+    currentUrl.searchParams.set('semester', semester);
+    window.location.href = currentUrl.toString();
+}
+
+// PDF download is now handled by direct link to the download_registered_units_pdf view
+
+// Auto-print when page loads (optional)
+// window.onload = function() {
+//     window.print();
+// };
+</script>
+</body>
+</html>

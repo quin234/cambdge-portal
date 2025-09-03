@@ -1,0 +1,298 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    .result-entry-section {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    
+    .result-entry-section h3 {
+        color: #495057;
+        margin-bottom: 15px;
+        font-size: 18px;
+        font-weight: 600;
+    }
+    
+    .student-info {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 15px;
+        margin-bottom: 15px;
+    }
+    
+    .student-info h4 {
+        color: #495057;
+        margin-bottom: 10px;
+        font-size: 16px;
+    }
+    
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 10px;
+    }
+    
+    .info-item {
+        padding: 8px 12px;
+        background: #f8f9fa;
+        border-radius: 4px;
+        font-size: 13px;
+    }
+    
+    .info-label {
+        font-weight: 600;
+        color: #495057;
+    }
+    
+    .info-value {
+        color: #6c757d;
+    }
+    
+    .unit-info {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 15px;
+        margin-bottom: 15px;
+    }
+    
+    .unit-info h4 {
+        color: #495057;
+        margin-bottom: 10px;
+        font-size: 16px;
+    }
+    
+    .quick-actions {
+        margin-top: 20px;
+        padding: 15px;
+        background: #e8f5e8;
+        border-radius: 6px;
+        border: 1px solid #c8e6c9;
+    }
+    
+    .quick-actions h4 {
+        color: #2e7d32;
+        margin-bottom: 10px;
+        font-size: 16px;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .btn-action {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-primary {
+        background: #007bff;
+        color: white;
+    }
+    
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+    
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+    
+    .btn-warning {
+        background: #ffc107;
+        color: #212529;
+    }
+    
+    .grade-calculator {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 15px;
+        margin-top: 15px;
+    }
+    
+    .grade-calculator h4 {
+        color: #495057;
+        margin-bottom: 10px;
+        font-size: 16px;
+    }
+    
+    .grade-input {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    
+    .grade-input input {
+        padding: 8px 12px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        width: 100px;
+    }
+    
+    .grade-result {
+        padding: 10px;
+        background: #e3f2fd;
+        border-radius: 4px;
+        border: 1px solid #2196f3;
+        margin-top: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block field_sets %}
+{{ block.super }}
+
+{% if original %}
+<div class="result-entry-section">
+    <h3>📊 Result Entry Assistant</h3>
+    
+    <div class="student-info">
+        <h4>👤 Student Information</h4>
+        <div class="info-grid">
+            <div class="info-item">
+                <span class="info-label">Student ID:</span>
+                <span class="info-value">{{ original.studentID.studentID }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Name:</span>
+                <span class="info-value">{{ original.studentID.student_name }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Course:</span>
+                <span class="info-value">{{ original.studentID.course.course_name }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Contact:</span>
+                <span class="info-value">{{ original.studentID.student_contact }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="unit-info">
+        <h4>📚 Unit Information</h4>
+        <div class="info-grid">
+            <div class="info-item">
+                <span class="info-label">Unit Code:</span>
+                <span class="info-value">{{ original.unit.unit_code }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Unit Name:</span>
+                <span class="info-value">{{ original.unit.unit_name }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Semester:</span>
+                <span class="info-value">{{ original.semester }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Current Marks:</span>
+                <span class="info-value">{{ original.total_marks|default:"Not set" }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="grade-calculator">
+        <h4>🎯 Grade Calculator</h4>
+        <div class="grade-input">
+            <label for="marks-input">Enter Marks:</label>
+            <input type="number" id="marks-input" min="0" max="100" placeholder="0-100">
+            <button type="button" onclick="calculateGrade()" class="btn-action btn-primary">Calculate Grade</button>
+        </div>
+        <div id="grade-result" class="grade-result" style="display: none;">
+            <strong>Grade: </strong><span id="calculated-grade"></span>
+        </div>
+    </div>
+    
+    <div class="quick-actions">
+        <h4>🚀 Quick Actions</h4>
+        <div class="action-buttons">
+            <a href="{% url 'admin:cambridge_result_changelist' %}?studentID__id__exact={{ original.studentID.id }}" class="btn-action btn-info">
+                📋 View All Results for Student
+            </a>
+            <a href="{% url 'admin:cambridge_result_changelist' %}?unit__unit_code__exact={{ original.unit.unit_code }}" class="btn-action btn-success">
+                📊 View All Results for Unit
+            </a>
+            <a href="{% url 'admin:cambridge_student_changelist' %}?course__id__exact={{ original.studentID.course.id }}" class="btn-action btn-warning">
+                👥 View Course Students
+            </a>
+            <a href="{% url 'admin:cambridge_result_import_csv' %}" class="btn-action btn-primary">
+                📥 Import Results CSV
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block inline_field_sets %}
+{{ block.super }}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add custom styling to form fields
+    const formFields = document.querySelectorAll('.form-row input, .form-row select');
+    formFields.forEach(field => {
+        field.style.padding = '8px 12px';
+        field.style.borderRadius = '4px';
+        field.style.border = '1px solid #ced4da';
+    });
+    
+    // Auto-fill marks field when grade calculator is used
+    const marksInput = document.getElementById('marks-input');
+    const totalMarksField = document.getElementById('id_total_marks');
+    if (marksInput && totalMarksField) {
+        marksInput.addEventListener('change', function() {
+            totalMarksField.value = this.value;
+        });
+    }
+});
+
+function calculateGrade() {
+    const marks = parseInt(document.getElementById('marks-input').value);
+    const gradeResult = document.getElementById('grade-result');
+    const calculatedGrade = document.getElementById('calculated-grade');
+    
+    if (isNaN(marks) || marks < 0 || marks > 100) {
+        alert('Please enter a valid mark between 0 and 100');
+        return;
+    }
+    
+    let grade;
+    if (marks > 65) {
+        grade = 'Distinction';
+    } else if (marks == 65) {
+        grade = 'Credit';
+    } else if (marks >= 50) {
+        grade = 'Pass';
+    } else {
+        grade = 'Fail';
+    }
+    
+    calculatedGrade.textContent = grade;
+    gradeResult.style.display = 'block';
+    
+    // Auto-fill the grade field in the form
+    const gradeField = document.getElementById('id_grade');
+    if (gradeField) {
+        gradeField.value = grade;
+    }
+}
+</script>
+{% endblock %} 

@@ -1,0 +1,64 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Courses - Cambridge Universal College</title>
+    <link rel="stylesheet" href="{% static 'cambridge/css/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'cambridge/css/courses.css' %}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="top-ribbon">
+        <div class="college-name">
+            <h1>Cambridge Universal College</h1>
+            <p class="motto">" Redefining Excellence "</p>
+        </div>
+    </div>
+    <div class="dashboard-container">
+        <div class="sidebar">
+            <div class="profile-section">
+                <div class="profile-image">
+                    <img src="{% static 'cambridge/images/profilephoto.png' %}" alt="Profile">
+                </div>
+                <div class="user-info">
+                    <h4>{{ user_name }}</h4>
+                    <p>{{ student_id }}</p>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li><a href="{% url 'cambridge:dashboard' %}"><i class="fas fa-home"></i> Dashboard</a></li>
+                    <li class="active"><a href="{% url 'cambridge:courses' %}"><i class="fas fa-book"></i> Courses</a></li>
+                </ul>
+            </nav>
+        </div>
+        <div class="main-content">
+            <header class="dashboard-header">
+                <h2>All Courses</h2>
+            </header>
+            <div class="courses-container">
+                {% for course in courses %}
+                <div class="course-card">
+                    <div class="course-info">
+                        <h4>{{ course.course_name }}</h4>
+                        <p><strong>Code:</strong> {{ course.course_code }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <p>No courses available.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <footer class="footer">
+        <div class="footer-content">
+            <p>Powered By ByteFlow Technologies <i class="far fa-copyright"></i> {% now "Y" %}</p>
+        </div>
+    </footer>
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> 

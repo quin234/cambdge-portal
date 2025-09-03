@@ -1,0 +1,379 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Upload Student Data CSV</h2>
+                    <p class="mb-0 mt-2" style="opacity: 0.9; font-size: 0.9rem;">
+                        <i class="fas fa-info-circle"></i> 
+                        Existing students will be updated with new data. New students will be created.
+                    </p>
+                </div>
+                <div class="card-body">
+                    <form action="." method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <h4>CSV File Requirements</h4>
+                            <p class="text-muted">Please ensure your CSV file has the following columns:</p>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Column Name</th>
+                                            <th>Required</th>
+                                            <th>Description</th>
+                                            <th>Example</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>studentID</strong></td>
+                                            <td><span class="badge bg-danger">Required</span></td>
+                                            <td>Unique student identifier</td>
+                                            <td>STU001/2024</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>student_name</strong></td>
+                                            <td><span class="badge bg-danger">Required</span></td>
+                                            <td>Student's full name</td>
+                                            <td>John Doe</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>course</strong></td>
+                                            <td><span class="badge bg-danger">Required</span></td>
+                                            <td>Course code (must exist in system)</td>
+                                            <td>CICT</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>study_session</strong></td>
+                                            <td><span class="badge bg-danger">Required</span></td>
+                                            <td>Study session (Morning, Evening, Full Time, etc.)</td>
+                                            <td>Morning</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>current_semester</strong></td>
+                                            <td><span class="badge bg-secondary">Optional</span></td>
+                                            <td>Current academic semester (1-6)</td>
+                                            <td>1</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>student_contact</strong></td>
+                                            <td><span class="badge bg-secondary">Optional</span></td>
+                                            <td>Student contact number</td>
+                                            <td>0712345678</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>county</strong></td>
+                                            <td><span class="badge bg-secondary">Optional</span></td>
+                                            <td>Student's county</td>
+                                            <td>Nairobi</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>duration</strong></td>
+                                            <td><span class="badge bg-secondary">Optional</span></td>
+                                            <td>Course duration in years (1-10)</td>
+                                            <td>2</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>password</strong></td>
+                                            <td><span class="badge bg-secondary">Optional</span></td>
+                                            <td>Student password (default: 123456)</td>
+                                            <td>123456</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h5>Valid Values:</h5>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>Study Session:</h6>
+                                    <ul class="list-unstyled">
+                                        <li><code>Morning</code>, <code>Evening</code>, <code>Full Time</code></li>
+                                        <li><code>Part Time</code>, <code>Weekend</code></li>
+                                    </ul>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Current Semester:</h6>
+                                    <ul class="list-unstyled">
+                                        <li><code>1</code>, <code>2</code>, <code>3</code></li>
+                                        <li><code>4</code>, <code>5</code>, <code>6</code></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        
+
+                        
+                        <div class="mb-4">
+                            <label for="csv_file" class="form-label">Select CSV File:</label>
+                            <input type="file" name="csv_file" id="csv_file" accept=".csv" required class="form-control">
+                            <div class="form-text">Only CSV files are accepted.</div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'admin:cambridge_student_changelist' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Students
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-upload"></i> Upload CSV
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="card-title">Sample CSV Format</h5>
+                </div>
+                <div class="card-body">
+                    <pre class="bg-light p-3 rounded"><code>studentID,student_name,course,study_session,current_semester,student_contact,county,duration,password
+STU001/2024,John Doe,CICT,Morning,1,0712345678,Nairobi,2,123456
+STU002/2024,Jane Smith,CBM,Evening,2,0723456789,Mombasa,3,123456
+STU003/2024,Mike Johnson,CBF,Full Time,1,0734567890,Kisumu,2,123456</code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Enhanced Card Styling */
+.card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    margin-bottom: 2rem;
+}
+
+.card:hover {
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+}
+
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom: none;
+    padding: 1.5rem;
+    border-radius: 12px 12px 0 0;
+}
+
+.card-header h2 {
+    margin: 0;
+    font-weight: 600;
+    font-size: 1.5rem;
+}
+
+.card-body {
+    padding: 2rem;
+    background: #ffffff;
+}
+
+/* Table Styling */
+.table {
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.table thead th {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: none;
+    font-weight: 600;
+    color: #495057;
+    padding: 1rem 0.75rem;
+}
+
+.table tbody td {
+    border: none;
+    border-bottom: 1px solid #f1f3f4;
+    padding: 1rem 0.75rem;
+    vertical-align: middle;
+}
+
+.table tbody tr:hover {
+    background-color: #f8f9fa;
+    transition: background-color 0.2s ease;
+}
+
+/* Badge Styling */
+.badge {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+}
+
+.badge.bg-danger {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%) !important;
+}
+
+.badge.bg-secondary {
+    background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%) !important;
+}
+
+/* Form Styling */
+.form-control {
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+.form-label {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0.5rem;
+}
+
+.form-text {
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+
+/* Button Styling */
+.btn {
+    border-radius: 8px;
+    padding: 0.75rem 1.5rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    border: none;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: linear-gradient(135deg, #5a6268 0%, #495057 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(108, 117, 125, 0.3);
+}
+
+/* Code Block Styling */
+pre {
+    font-size: 0.875rem;
+    margin: 0;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 1.5rem;
+}
+
+code {
+    color: #e83e8c;
+    background-color: rgba(232, 62, 140, 0.1);
+    padding: 0.2rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.875rem;
+}
+
+/* List Styling */
+.list-unstyled li {
+    margin-bottom: 0.5rem;
+}
+
+.list-unstyled li:last-child {
+    margin-bottom: 0;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .card-body {
+        padding: 1.5rem;
+    }
+    
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+    
+    .btn {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+    }
+}
+
+/* Animation for page load */
+.container-fluid {
+    animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Enhanced spacing */
+.mb-4 {
+    margin-bottom: 2rem !important;
+}
+
+.mt-4 {
+    margin-top: 2rem !important;
+}
+
+/* Icon styling */
+.fas {
+    margin-right: 0.5rem;
+}
+
+/* Alert styling for better visibility */
+.alert {
+    border-radius: 8px;
+    border: none;
+    padding: 1rem 1.5rem;
+}
+
+/* Custom scrollbar for better UX */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+</style>
+{% endblock %} 

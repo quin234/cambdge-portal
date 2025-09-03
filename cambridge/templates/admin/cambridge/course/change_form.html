@@ -1,0 +1,231 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    .course-unit-section {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    
+    .course-unit-section h3 {
+        color: #495057;
+        margin-bottom: 15px;
+        font-size: 18px;
+        font-weight: 600;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .stat-card {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 15px;
+        text-align: center;
+    }
+    
+    .stat-number {
+        font-size: 24px;
+        font-weight: bold;
+        color: #28a745;
+    }
+    
+    .stat-label {
+        color: #6c757d;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+    
+    .quick-actions {
+        margin-top: 20px;
+        padding: 15px;
+        background: #e8f5e8;
+        border-radius: 6px;
+        border: 1px solid #c8e6c9;
+    }
+    
+    .quick-actions h4 {
+        color: #2e7d32;
+        margin-bottom: 10px;
+        font-size: 16px;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .btn-action {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-primary {
+        background: #007bff;
+        color: white;
+    }
+    
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+    
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+    
+    .btn-warning {
+        background: #ffc107;
+        color: #212529;
+    }
+    
+    .unit-summary {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 15px;
+        margin-top: 15px;
+    }
+    
+    .unit-summary h4 {
+        color: #495057;
+        margin-bottom: 10px;
+        font-size: 16px;
+    }
+    
+    .unit-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 10px;
+    }
+    
+    .unit-item {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+    
+    .unit-item.core {
+        background: #e3f2fd;
+        border-color: #2196f3;
+    }
+    
+    .unit-item.elective {
+        background: #fff3e0;
+        border-color: #ff9800;
+    }
+</style>
+{% endblock %}
+
+{% block field_sets %}
+{{ block.super }}
+
+{% if original %}
+<div class="course-unit-section">
+    <h3>📚 Course Unit Management</h3>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number">{{ original.get_total_units_count }}</div>
+            <div class="stat-label">Total Units</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ original.get_core_units_count }}</div>
+            <div class="stat-label">Core Units</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ original.get_elective_units_count }}</div>
+            <div class="stat-label">Elective Units</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ original.get_enrolled_students_count }}</div>
+            <div class="stat-label">Enrolled Students</div>
+        </div>
+    </div>
+    
+    <div class="unit-summary">
+        <h4>📋 Current Units</h4>
+        <div class="unit-list">
+            {% for course_unit in original.courseunit_set.all %}
+            <div class="unit-item {% if course_unit.is_core %}core{% else %}elective{% endif %}">
+                <strong>{{ course_unit.unit.unit_code }}</strong> - {{ course_unit.unit.unit_name }}
+                {% if course_unit.semester_offered %}
+                <br><small>Semester: {{ course_unit.semester_offered }}</small>
+                {% endif %}
+
+            </div>
+            {% empty %}
+            <div style="grid-column: 1 / -1; text-align: center; color: #6c757d; padding: 20px;">
+                No units assigned to this course yet.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="quick-actions">
+        <h4>🚀 Quick Actions</h4>
+        <div class="action-buttons">
+            <a href="{% url 'admin:course_unit_assignment' original.pk %}" class="btn-action btn-primary">
+                🎯 Dual-List Unit Assignment
+            </a>
+            <a href="{% url 'admin:cambridge_courseunit_add' %}?course={{ original.pk }}" class="btn-action btn-info">
+                ➕ Add Unit to Course
+            </a>
+            <a href="{% url 'admin:cambridge_courseunit_changelist' %}?course__id__exact={{ original.pk }}" class="btn-action btn-warning">
+                📋 Manage Course Units
+            </a>
+            <a href="{% url 'admin:cambridge_unit_changelist' %}" class="btn-action btn-success">
+                📚 Manage All Units
+            </a>
+            <a href="{% url 'admin:cambridge_student_changelist' %}?course__id__exact={{ original.pk }}" class="btn-action btn-warning">
+                👥 View Enrolled Students
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block inline_field_sets %}
+{{ block.super }}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add helpful styling to the inline forms
+    const inlineForms = document.querySelectorAll('.inline-group');
+    inlineForms.forEach(form => {
+        form.style.marginTop = '20px';
+        form.style.padding = '15px';
+        form.style.backgroundColor = '#f8f9fa';
+        form.style.borderRadius = '6px';
+    });
+    
+    // Add custom styling to form fields
+    const formFields = document.querySelectorAll('.form-row input, .form-row select');
+    formFields.forEach(field => {
+        field.style.padding = '8px 12px';
+        field.style.borderRadius = '4px';
+        field.style.border = '1px solid #ced4da';
+    });
+});
+</script>
+{% endblock %} 

@@ -1,0 +1,139 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static admin_modify %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .report-form {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+        .form-group input[type="date"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin-left: 10px;
+        }
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+        .info-box {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .info-box h4 {
+            margin-top: 0;
+            color: #495057;
+        }
+    </style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+    &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+    &rsaquo; <a href="{% url 'admin:cambridge_teacherattendance_changelist' %}">Teacher attendances</a>
+    &rsaquo; Attendance Report
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <div class="report-form">
+        <h2><i class="fas fa-calendar-week"></i> Teacher Attendance Report</h2>
+        
+        <div class="info-box">
+            <h4><i class="fas fa-info-circle"></i> Report Information</h4>
+            <p>Generate a comprehensive attendance report showing individual records for the selected week (Monday to Sunday).</p>
+            <p>The report will display:</p>
+            <ul>
+                <li><strong>Teacher Name</strong> - Grouped by teacher</li>
+                <li><strong>Day of the Week</strong> - Each day with attendance</li>
+                <li><strong>Sign In Time</strong> - When teacher signed in</li>
+                <li><strong>Sign Out Time</strong> - When teacher signed out (if applicable)</li>
+                <li><strong>Status</strong> - Complete, Incomplete, or Active</li>
+            </ul>
+            <p><em>Note: Only teachers with attendance records in the selected week will be shown.</em></p>
+        </div>
+        
+        <form method="post" action="{% url 'admin:generate_attendance_report' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="week_start">Select Week Start Date (Monday):</label>
+                <input type="date" id="week_start" name="week_start" required 
+                       value="{{ current_monday|date:'Y-m-d' }}"
+                       min="2020-01-01" max="2030-12-31">
+                <small class="form-text text-muted">
+                    Select the Monday of the week you want to generate a report for.
+                </small>
+            </div>
+            
+            <div class="form-group">
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-file-pdf"></i> Generate Report
+                </button>
+                <a href="{% url 'admin:cambridge_teacherattendance_changelist' %}" class="btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to List
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set default value to current Monday if not set
+    const weekStartInput = document.getElementById('week_start');
+    if (!weekStartInput.value) {
+        const today = new Date();
+        const monday = new Date(today);
+        monday.setDate(today.getDate() - today.getDay() + 1); // Get Monday
+        weekStartInput.value = monday.toISOString().split('T')[0];
+    }
+});
+</script>
+{% endblock %}
