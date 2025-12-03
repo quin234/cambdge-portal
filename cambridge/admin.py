@@ -10,10 +10,12 @@ from django.contrib.admin.widgets import FilteredSelectMultiple
 from django.contrib.admin import SimpleListFilter
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
-from .models import Course, Student, Unit, Result, Fee, HostelBooking, Teacher, TeacherUnitAssignment, CourseUnit, SystemSettings, TeacherAttendance, RegisteredUnits
+from django.utils import timezone
+from .models import Course, Student, Unit, Result, Fee, HostelBooking, Teacher, TeacherUnitAssignment, CourseUnit, SystemSettings, TeacherAttendance, RegisteredUnits, Club, ClubJoinRequest, ClubMembership, StudentRegistration
 import csv
 import io
 import json
+
 
 # Custom filter for active assignments
 class ActiveAssignmentFilter(SimpleListFilter):
@@ -333,8 +335,8 @@ class CourseAdmin(admin.ModelAdmin):
 
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):
-    list_display = ('studentID', 'student_name', 'course', 'county', 'duration', 'study_session', 'current_semester', 'has_registered_next_semester')
-    list_filter = ('course', 'county', 'duration', 'study_session', 'current_semester', 'has_registered_next_semester')
+    list_display = ('studentID', 'student_name', 'course', 'county', 'duration', 'parent_guardian', 'admission_type', 'gender', 'current_semester', 'has_registered_next_semester')
+    list_filter = ('course', 'county', 'duration', 'admission_type', 'gender', 'current_semester', 'has_registered_next_semester')
     search_fields = ('studentID', 'student_name', 'student_contact')
     ordering = ('student_name',)
     autocomplete_fields = ['course']
@@ -342,10 +344,10 @@ class StudentAdmin(admin.ModelAdmin):
     readonly_fields = ('next_semester_registration_date',)
     fieldsets = (
         ('Basic Information', {
-            'fields': ('studentID', 'student_name', 'student_contact', 'course', 'county', 'duration')
+            'fields': ('studentID', 'student_name', 'student_contact', 'course', 'county', 'duration', 'parent_guardian')
         }),
         ('Academic Information', {
-            'fields': ('study_session', 'current_semester', 'has_registered_next_semester', 'next_semester_registration_date')
+            'fields': ('admission_type', 'gender', 'current_semester', 'has_registered_next_semester', 'next_semester_registration_date')
         }),
         ('Account Settings', {
             'fields': ('password',)
@@ -1251,3 +1253,173 @@ class RegisteredUnitsAdmin(admin.ModelAdmin):
         return obj.unit.unit_name
     get_unit_name.short_description = 'Unit Name'
     get_unit_name.admin_order_field = 'unit_code'
+
+
+# Club Admin Classes
+@admin.register(Club)
+class ClubAdmin(admin.ModelAdmin):
+    list_display = ('name', 'patron', 'is_active', 'get_members_count', 'get_pending_requests_count', 'created_at')
+    list_filter = ('is_active', 'patron', 'created_at')
+    search_fields = ('name', 'description', 'patron__teacher_name')
+    ordering = ('name',)
+    autocomplete_fields = ['patron']
+    readonly_fields = ('created_at', 'updated_at', 'get_members_count', 'get_pending_requests_count')
+    
+    fieldsets = (
+        ('Basic Information', {
+            'fields': ('name', 'description', 'logo')
+        }),
+        ('Management', {
+            'fields': ('patron', 'is_active')
+        }),
+        ('Statistics', {
+            'fields': ('get_members_count', 'get_pending_requests_count'),
+            'classes': ('collapse',)
+        }),
+        ('Timestamps', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    def get_members_count(self, obj):
+        return obj.get_members_count()
+    get_members_count.short_description = 'Active Members'
+    
+    def get_pending_requests_count(self, obj):
+        return obj.get_pending_requests_count()
+    get_pending_requests_count.short_description = 'Pending Requests'
+
+
+class ClubMembershipInline(admin.TabularInline):
+    model = ClubMembership
+    extra = 0
+    readonly_fields = ('joined_at', 'left_at')
+    fields = ('student', 'is_active', 'joined_at', 'left_at')
+    autocomplete_fields = ['student']
+
+
+@admin.register(ClubJoinRequest)
+class ClubJoinRequestAdmin(admin.ModelAdmin):
+    list_display = ('student', 'club', 'status', 'created_at', 'reviewed_by', 'reviewed_at')
+    list_filter = ('status', 'club', 'created_at', 'reviewed_at')
+    search_fields = ('student__student_name', 'student__studentID', 'club__name', 'review_notes')
+    ordering = ('-created_at',)
+    autocomplete_fields = ['student', 'club', 'reviewed_by']
+    readonly_fields = ('created_at', 'reviewed_at')
+    list_editable = ('status',)
+    actions = ['approve_requests', 'reject_requests']
+    
+    fieldsets = (
+        ('Request Information', {
+            'fields': ('student', 'club', 'interest_reason', 'status')
+        }),
+        ('Review Information', {
+            'fields': ('reviewed_by', 'review_notes', 'reviewed_at')
+        }),
+        ('Timestamps', {
+            'fields': ('created_at',),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    def save_model(self, request, obj, form, change):
+        """Override save to set reviewed_by and reviewed_at when status changes"""
+        if change and 'status' in form.changed_data:
+            # Try to get Teacher instance from User, or set to None if not found
+            try:
+                teacher = Teacher.objects.get(teacher_id=request.user.username)
+                obj.reviewed_by = teacher
+            except Teacher.DoesNotExist:
+                obj.reviewed_by = None
+            obj.reviewed_at = timezone.now()
+        super().save_model(request, obj, form, change)
+    
+    def approve_requests(self, request, queryset):
+        """Admin action to approve selected requests"""
+        updated = 0
+        for request_obj in queryset.filter(status='pending'):
+            request_obj.status = 'accepted'
+            # Try to get Teacher instance from User, or set to None if not found
+            try:
+                teacher = Teacher.objects.get(teacher_id=request.user.username)
+                request_obj.reviewed_by = teacher
+            except Teacher.DoesNotExist:
+                request_obj.reviewed_by = None
+            request_obj.reviewed_at = timezone.now()
+            request_obj.save()
+            updated += 1
+        
+        messages.success(request, f'Successfully approved {updated} club join requests.')
+    approve_requests.short_description = "Approve selected requests"
+    
+    def reject_requests(self, request, queryset):
+        """Admin action to reject selected requests"""
+        updated = 0
+        for request_obj in queryset.filter(status='pending'):
+            request_obj.status = 'rejected'
+            # Try to get Teacher instance from User, or set to None if not found
+            try:
+                teacher = Teacher.objects.get(teacher_id=request.user.username)
+                request_obj.reviewed_by = teacher
+            except Teacher.DoesNotExist:
+                request_obj.reviewed_by = None
+            request_obj.reviewed_at = timezone.now()
+            request_obj.save()
+            updated += 1
+        
+        messages.success(request, f'Successfully rejected {updated} club join requests.')
+    reject_requests.short_description = "Reject selected requests"
+
+
+@admin.register(ClubMembership)
+class ClubMembershipAdmin(admin.ModelAdmin):
+    list_display = ('student', 'club', 'is_active', 'joined_at', 'left_at')
+    list_filter = ('is_active', 'club', 'joined_at', 'left_at')
+    search_fields = ('student__student_name', 'student__studentID', 'club__name')
+    ordering = ('-joined_at',)
+    autocomplete_fields = ['student', 'club', 'join_request']
+    readonly_fields = ('joined_at', 'left_at')
+    list_editable = ('is_active',)
+    actions = ['deactivate_memberships', 'activate_memberships']
+    
+    fieldsets = (
+        ('Membership Information', {
+            'fields': ('student', 'club', 'join_request', 'is_active')
+        }),
+        ('Timestamps', {
+            'fields': ('joined_at', 'left_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    def save_model(self, request, obj, form, change):
+        """Override save to set left_at when deactivating membership"""
+        if change and 'is_active' in form.changed_data and not obj.is_active:
+            obj.left_at = timezone.now()
+        super().save_model(request, obj, form, change)
+    
+    def deactivate_memberships(self, request, queryset):
+        """Admin action to deactivate selected memberships"""
+        updated = 0
+        for membership in queryset.filter(is_active=True):
+            membership.leave_club()
+            updated += 1
+        
+        messages.success(request, f'Successfully deactivated {updated} club memberships.')
+    deactivate_memberships.short_description = "Deactivate selected memberships"
+    
+    def activate_memberships(self, request, queryset):
+        """Admin action to activate selected memberships"""
+        updated = queryset.filter(is_active=False).update(is_active=True, left_at=None)
+        messages.success(request, f'Successfully activated {updated} club memberships.')
+    activate_memberships.short_description = "Activate selected memberships"
+
+
+@admin.register(StudentRegistration)
+class StudentRegistrationAdmin(admin.ModelAdmin):
+    list_display = ('full_name', 'phone_number', 'gender', 'location', 'course', 'kcse_grade', 'created_at')
+    list_filter = ('gender', 'course', 'created_at')
+    search_fields = ('full_name', 'phone_number', 'location', 'course', 'kcse_grade')
+    ordering = ('-created_at',)
+    readonly_fields = ('created_at',)

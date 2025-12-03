@@ -468,14 +468,14 @@
                     <div class="meta-label">Unit Code</div>
                     <div class="meta-value">{{ unit.unit_code }}</div>
                 </div>
-                <div class="meta-item">
+                <!-- <div class="meta-item">
                     <div class="meta-label">Current Semester</div>
                     <div class="meta-value">{{ semester|default:"Not Set" }}</div>
-                </div>
-                <div class="meta-item">
+                </div> -->
+                <!-- <div class="meta-item">
                     <div class="meta-label">Total Students</div>
                     <div class="meta-value">{{ students.count }}</div>
-                </div>
+                </div> -->
                 <div class="meta-item">
                     <div class="meta-label">Unit Status</div>
                     <div class="meta-value">
@@ -489,12 +489,12 @@
         <div class="students-section">
             <h3 class="section-title">
                 <i class="fas fa-edit"></i>
-                Marks Entry
+                Enter Student Marks
             </h3>
             
             <!-- Selection Controls -->
             <div class="row mb-4">
-                <div class="col-md-4 mb-2">
+                <div class="col-md-3 mb-2">
                     <label for="enrollmentSemester" class="form-label">Student Enrollment Semester:</label>
                     <select id="enrollmentSemester" class="form-select" required>
                         <option value="">-- Select Semester --</option>
@@ -504,7 +504,7 @@
                     </select>
                     <small class="form-text text-muted">Select the semester when students are enrolled</small>
                 </div>
-                <div class="col-md-4 mb-2">
+                <div class="col-md-3 mb-2">
                     <label for="marksSemester" class="form-label">Marks Semester:</label>
                     <select id="marksSemester" class="form-select" required>
                         <option value="">-- Select Semester --</option>
@@ -514,7 +514,12 @@
                     </select>
                     <small class="form-text text-muted">Select the semester to save marks for</small>
                 </div>
-                <div class="col-md-4 d-flex align-items-end">
+                <div class="col-md-3 mb-2">
+                    <label for="entryCohort" class="form-label">Entry Cohort:</label>
+                    <input type="text" id="entryCohort" class="form-control" placeholder="e.g. 24C" maxlength="10">
+                    <small class="form-text text-muted">Filter by Cohort</small>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
                     <button type="button" class="btn btn-primary w-100" id="loadStudentsBtn" disabled>
                         <i class="fas fa-users"></i> Load Students
                     </button>
@@ -645,8 +650,15 @@
                 document.getElementById('selectedEnrollmentSemester').textContent = enrollmentSem;
                 document.getElementById('selectedMarksSemester').textContent = marksSem;
 
+                // Get Entry Cohort value
+                const entryCohort = document.getElementById('entryCohort').value.trim();
+                // Build query string
+                let query = `enrollment_semester=${enrollmentSem}&marks_semester=${marksSem}&subject=${currentUnitCode}`;
+                if (entryCohort) {
+                    query += `&adm_suffix=${encodeURIComponent(entryCohort)}`;
+                }
                 // Fetch students for the selected criteria
-                fetch(`{% url 'cambridge:load_students_for_marks' %}?enrollment_semester=${enrollmentSem}&marks_semester=${marksSem}&subject=${currentUnitCode}`)
+                fetch(`{% url 'cambridge:load_students_for_marks' %}?${query}`)
                     .then(response => response.json())
                     .then(data => {
                         loadingSpinner.style.display = 'none';

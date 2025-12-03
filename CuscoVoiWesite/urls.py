@@ -19,6 +19,7 @@ from django.urls import path, include
 from cambridge.views import courses
 from django.conf import settings
 from django.conf.urls.static import static
+from cambridge import views
 
 # Customize admin site
 admin.site.site_header = "Cambridge Student Portal Admin"
@@ -26,7 +27,8 @@ admin.site.site_title = "Cambridge Admin"
 admin.site.index_title = "Welcome to Cambridge Student Portal Administration"
 
 urlpatterns = [
-    path('',courses, name='courses'),
+    path('',views.landing, name='login'),
     path('admin/', admin.site.urls),
     path('cambridge/', include('cambridge.urls')),
+    path('finance-web/', include('finance_web.urls', namespace='finance_web')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

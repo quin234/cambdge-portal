@@ -5,6 +5,27 @@ from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 
 # Create your models here.
+from django.conf import settings
+from django.db import models
+
+class LecturerEvaluation(models.Model):
+    student = models.ForeignKey('Student', on_delete=models.CASCADE, related_name='evaluations')
+    lecturer = models.ForeignKey('Teacher', on_delete=models.CASCADE, related_name='evaluations')
+    dressing_code = models.PositiveSmallIntegerField(choices=[(i, str(i)) for i in range(1, 6)])
+    content_delivery = models.PositiveSmallIntegerField(choices=[(i, str(i)) for i in range(1, 6)])
+    support_approachability = models.PositiveSmallIntegerField(choices=[(i, str(i)) for i in range(1, 6)])
+    class_management = models.PositiveSmallIntegerField(choices=[(i, str(i)) for i in range(1, 6)])
+    communication_skills = models.PositiveSmallIntegerField(choices=[(i, str(i)) for i in range(1, 6)])
+    comments = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('student', 'lecturer')
+        verbose_name = 'Lecturer Evaluation'
+        verbose_name_plural = 'Lecturer Evaluations'
+
+    def __str__(self):
+        return f"Evaluation by {self.student} for {self.lecturer}"
 
 class Teacher(models.Model):
     teacher_id = models.CharField(max_length=20, unique=True, db_index=True)
@@ -115,19 +136,60 @@ class Student(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, to_field='course_code', db_index=True)
     county = models.CharField(max_length=50)
     duration = models.IntegerField()
-    study_session = models.CharField(max_length=50)  # Morning, Evening, Full Time, etc.
+    parent_guardian = models.CharField(max_length=100, null=True, blank=True, help_text="Parent or Guardian Name")
+    admission_type = models.CharField(
+        max_length=30,
+        choices=[
+            ('Diploma', 'Diploma'),
+            ('Certificate', 'Certificate'),
+            ('Artisan', 'Artisan'),
+            ('InuaJamii', 'InuaJamii'),
+        ],
+        default='InuaJamii',
+        null=True,
+        blank=True,
+        help_text="Type of admission"
+    )
+    gender = models.CharField(max_length=6, choices=[('Male', 'Male'), ('Female', 'Female')], default='Male', null=True, blank=True, help_text="Gender")
     current_semester = models.IntegerField(
         choices=[(i, f'Semester {i}') for i in range(1, 7)],
         default=1,
         help_text="Current academic semester (1-6)"
     )
+    
     password = models.CharField(max_length=100, default='123456')  # Plain text password field
     has_registered_next_semester = models.BooleanField(default=False, help_text="Whether student has registered for next semester")
     next_semester_registration_date = models.DateTimeField(null=True, blank=True, help_text="Date when student registered for next semester")
     registration_date = models.DateField(auto_now_add=True, help_text="Date the student record was created/registered")
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ('Active', 'Active'),
+            ('Graduated', 'Graduated'),
+            ('Deferred', 'Deferred'),
+            ('Expelled', 'Expelled')
+        ],
+        default='Active'
+    )
 
     def __str__(self):
         return f"{self.student_name} ({self.studentID})"
+    
+    def get_active_club_memberships(self):
+        """Get all active club memberships for this student"""
+        return self.club_memberships.filter(is_active=True).select_related('club')
+    
+    def get_club_membership_count(self):
+        """Get the number of active club memberships for this student"""
+        return self.club_memberships.filter(is_active=True).count()
+    
+    def is_member_of_club(self, club):
+        """Check if this student is an active member of a specific club"""
+        return self.club_memberships.filter(club=club, is_active=True).exists()
+    
+    def get_pending_club_requests(self):
+        """Get all pending club join requests for this student"""
+        return self.club_requests.filter(status='pending').select_related('club')
 
     class Meta:
         ordering = ['student_name']
@@ -226,6 +288,7 @@ class RegisteredUnits(models.Model):
     unit_code = models.CharField(max_length=20, db_index=True)
     semester = models.IntegerField(help_text="Current semester (1-6)")
     registration_date = models.DateTimeField(auto_now_add=True)
+    is_checked = models.BooleanField(default=False, help_text="True if results have been entered for this registration.")
     
     def __str__(self):
         return f"{self.student.student_name} - {self.unit_code} (Semester {self.semester})"
@@ -243,6 +306,120 @@ class RegisteredUnits(models.Model):
         verbose_name_plural = 'Registered Units'
         ordering = ['student', 'semester', 'unit_code']
 
+class Club(models.Model):
+    """Model to store all clubs available in the school"""
+    name = models.CharField(max_length=100, unique=True)
+    description = models.TextField()
+    logo = models.ImageField(upload_to='club_logos/', blank=True, null=True)
+    patron = models.ForeignKey('Teacher', on_delete=models.SET_NULL, null=True, blank=True, help_text="Club patron/teacher in charge")
+    is_active = models.BooleanField(default=True, help_text="Whether the club is currently accepting new members")
+    created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True, null=True, blank=True)
+
+    def __str__(self):
+        return self.name
+    
+    def get_members_count(self):
+        """Get the number of active members in this club"""
+        return self.clubmembership_set.filter(is_active=True).count()
+    
+    def get_pending_requests_count(self):
+        """Get the number of pending join requests for this club"""
+        return self.clubjoinrequest_set.filter(status='pending').count()
+    
+    def get_active_members(self):
+        """Get all active members of this club"""
+        return self.clubmembership_set.filter(is_active=True).select_related('student')
+    
+    def is_student_member(self, student):
+        """Check if a specific student is an active member of this club"""
+        return self.clubmembership_set.filter(student=student, is_active=True).exists()
+
+    class Meta:
+        db_table = 'cambridge_club'
+        verbose_name = 'Club'
+        verbose_name_plural = 'Clubs'
+        ordering = ['name']
+
+
+class ClubJoinRequest(models.Model):
+    """Model to store student requests to join a club"""
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('accepted', 'Accepted'),
+        ('rejected', 'Rejected'),
+    ]
+    
+    student = models.ForeignKey('Student', on_delete=models.CASCADE, related_name='club_requests')
+    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name='clubjoinrequest_set')
+    interest_reason = models.TextField(help_text="Why the student wants to join this club")
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey('Teacher', on_delete=models.SET_NULL, null=True, blank=True, help_text="Teacher who reviewed the request")
+    review_notes = models.TextField(blank=True, help_text="Notes from the reviewer")
+
+    def __str__(self):
+        return f'{self.student} - {self.club} ({self.status})'
+    
+    def save(self, *args, **kwargs):
+        """Override save to automatically create ClubMembership when status is accepted"""
+        is_new = self.pk is None
+        old_status = None
+        
+        if not is_new:
+            try:
+                old_instance = ClubJoinRequest.objects.get(pk=self.pk)
+                old_status = old_instance.status
+            except ClubJoinRequest.DoesNotExist:
+                pass
+        
+        super().save(*args, **kwargs)
+        
+        # If status changed to 'accepted', create ClubMembership record
+        if self.status == 'accepted' and (is_new or old_status != 'accepted'):
+            ClubMembership.objects.get_or_create(
+                student=self.student,
+                club=self.club,
+                defaults={
+                    'join_request': self,
+                    'joined_at': timezone.now()
+                }
+            )
+    
+    class Meta:
+        unique_together = ('student', 'club')
+        db_table = 'cambridge_clubjoinrequest'
+        verbose_name = 'Club Join Request'
+        verbose_name_plural = 'Club Join Requests'
+        ordering = ['-created_at']
+
+
+class ClubMembership(models.Model):
+    """Model to store students who are enrolled in a club"""
+    student = models.ForeignKey('Student', on_delete=models.CASCADE, related_name='club_memberships')
+    club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name='clubmembership_set')
+    join_request = models.OneToOneField(ClubJoinRequest, on_delete=models.SET_NULL, null=True, blank=True, help_text="The original join request that led to this membership")
+    joined_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True, help_text="Whether the membership is currently active")
+    left_at = models.DateTimeField(null=True, blank=True, help_text="When the student left the club")
+    
+    def __str__(self):
+        status = "Active" if self.is_active else "Inactive"
+        return f'{self.student} - {self.club} ({status})'
+    
+    def leave_club(self):
+        """Mark the student as having left the club"""
+        self.is_active = False
+        self.left_at = timezone.now()
+        self.save()
+    
+    class Meta:
+        unique_together = ('student', 'club')
+        db_table = 'cambridge_clubmembership'
+        verbose_name = 'Club Membership'
+        verbose_name_plural = 'Club Memberships'
+        ordering = ['-joined_at']
 
 class SystemSettings(models.Model):
     """Global system settings for controlling features"""
@@ -334,3 +511,22 @@ class TeacherAttendance(models.Model):
 
 
 
+
+class StudentRegistration(models.Model):
+    """Lightweight table to capture new student registration intents from landing page."""
+    full_name = models.CharField(max_length=100)
+    phone_number = models.CharField(max_length=20, blank=True)
+    gender = models.CharField(max_length=10)
+    location = models.CharField(max_length=100)
+    course = models.CharField(max_length=100)
+    kcse_grade = models.CharField(max_length=10, blank=True, default='None')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'students_registration'
+        ordering = ['-created_at']
+        verbose_name = 'Student Registration'
+        verbose_name_plural = 'Student Registrations'
+
+    def __str__(self):
+        return f"{self.full_name} - {self.course}"

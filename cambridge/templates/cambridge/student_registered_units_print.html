@@ -304,9 +304,7 @@
             <button onclick="window.print()" class="btn btn-primary">
                 <i class="fas fa-print"></i> Print Units
             </button>
-            <a href="{% url 'cambridge:download_registered_units_pdf' %}?semester={{ selected_semester }}" class="btn btn-success">
-                <i class="fas fa-download"></i> Download PDF
-            </a>
+            <!-- PDF download via server-side report generation was removed; use the print button above -->
             <a href="{% url 'cambridge:dashboard' %}" class="btn btn-secondary">
                 <i class="fas fa-arrow-left"></i> Back to Dashboard
             </a>
@@ -370,7 +368,7 @@ function changeSemester() {
     window.location.href = currentUrl.toString();
 }
 
-// PDF download is now handled by direct link to the download_registered_units_pdf view
+// PDF download via server-side generation has been removed. Use the print button above.
 
 // Auto-print when page loads (optional)
 // window.onload = function() {

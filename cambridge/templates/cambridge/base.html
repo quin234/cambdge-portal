@@ -15,31 +15,37 @@
 <body>
     <nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom mb-3">
         <div class="container-fluid">
-            <a class="navbar-brand d-flex align-items-center" href="#">
+            <a class="navbar-brand d-flex align-items-center" href="{% url 'cambridge:landing' %}">
                 <img src="{% static 'cambridge/images/logo.png' %}" alt="Logo" height="32" class="me-2">
                 <span class="fw-bold text-dark">Cambridge Universal College</span>
             </a>
-            <div class="d-flex align-items-center gap-2">
-                <a class="btn btn-outline-secondary" href="/cambridge/teacher/login/">
-                    <i class="fas fa-chalkboard-teacher"></i> Teacher
-                </a>
-                {% if request.user.is_authenticated and request.user.is_staff %}
-                    <div class="dropdown">
-                        <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="fas fa-user-tie"></i> Receptionist: {{ request.user.get_username }}
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="/cambridge/receptionist/dashboard/">Dashboard</a></li>
-                            <li><a class="dropdown-item" href="/cambridge/receptionist/students/new/">Register Student</a></li>
-                            <li><a class="dropdown-item" href="/cambridge/receptionist/reports/">Reports</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="/cambridge/receptionist/logout/">Logout</a></li>
-                        </ul>
-                    </div>
-                {% else %}
-                    <a class="btn btn-outline-primary" href="/cambridge/receptionist/login/">
-                        <i class="fas fa-user-tie"></i> Receptionist Login
-                    </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'cambridge:landing' %}">Welcome</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'cambridge:login' %}">Student Login</a></li>
+                </ul>
+                {% if not public_page %}
+                    {% if request.user.is_authenticated and request.user.is_staff %}
+                        <div class="dropdown">
+                            <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-tie"></i> Receptionist: {{ request.user.get_username }}
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="/cambridge/receptionist/dashboard/">Dashboard</a></li>
+                                <li><a class="dropdown-item" href="/cambridge/receptionist/students/new/">Register Student</a></li>
+                                <li><a class="dropdown-item" href="/cambridge/receptionist/reports/">Reports</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="/cambridge/receptionist/logout/">Logout</a></li>
+                            </ul>
+                        </div>
+                    {% else %}
+                        <a class="btn btn-outline-primary" href="/cambridge/receptionist/login/">
+                            <i class="fas fa-user-tie"></i> Receptionist Login
+                        </a>
+                    {% endif %}
                 {% endif %}
             </div>
         </div>

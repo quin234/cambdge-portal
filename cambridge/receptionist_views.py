@@ -105,7 +105,7 @@ def receptionist_sign_in(request):
         try:
             attendance = TeacherAttendance.objects.get(teacher=teacher, attendance_date=current_date)
             if not attendance.logout_time:
-                local_time_in = attendance.login_time + timezone.timedelta(hours=3)
+                local_time_in = attendance.login_time + timezone.timedelta(minutes=-10)
                 return JsonResponse({
                     'success': False,
                     'message': 'You are already signed in for today',
@@ -113,8 +113,8 @@ def receptionist_sign_in(request):
                     'time_in': local_time_in.strftime('%I:%M %p')
                 })
             else:
-                local_time_in = attendance.login_time + timezone.timedelta(hours=3)
-                local_time_out = attendance.logout_time + timezone.timedelta(hours=3)
+                local_time_in = attendance.login_time + timezone.timedelta(minutes=-10)
+                local_time_out = attendance.logout_time + timezone.timedelta(minutes=-10)
                 return JsonResponse({
                     'success': False,
                     'message': f'You have already signed in today from {local_time_in.strftime("%I:%M %p")} to {local_time_out.strftime("%I:%M %p")}. Only one sign-in per day is allowed.',
@@ -148,7 +148,7 @@ def receptionist_sign_out(request):
 
     try:
         current_time = timezone.now()
-        local_time = current_time + timezone.timedelta(hours=3)
+        local_time = current_time + timezone.timedelta(minutes=-10)
         current_date = local_time.date()
 
         try:
@@ -163,7 +163,7 @@ def receptionist_sign_out(request):
         hours_diff = time_diff.total_seconds() / 3600
         if hours_diff < 1.0:
             sign_out_time = attendance.login_time + timezone.timedelta(hours=1)
-            local_sign_out_time = sign_out_time + timezone.timedelta(hours=3)
+            local_sign_out_time = sign_out_time + timezone.timedelta(minutes=-10)
             return JsonResponse({
                 'success': False,
                 'message': 'You can sign out after at least 1 hour',
@@ -194,14 +194,14 @@ def get_receptionist_attendance_status(request):
     try:
         teacher = _get_or_create_receptionist_teacher(request.user)
         current_time = timezone.now()
-        local_time = current_time + timezone.timedelta(hours=3)
+        local_time = current_time + timezone.timedelta(minutes=-10)
         current_date = local_time.date()
 
         try:
             attendance = TeacherAttendance.objects.get(teacher=teacher, attendance_date=current_date)
             if attendance.logout_time:
-                local_time_in = attendance.login_time + timezone.timedelta(hours=3)
-                local_time_out = attendance.logout_time + timezone.timedelta(hours=3)
+                local_time_in = attendance.login_time + timezone.timedelta(minutes=-10)
+                local_time_out = attendance.logout_time + timezone.timedelta(minutes=-10)
                 return JsonResponse({
                     'success': True,
                     'status': 'signed_out',
@@ -215,10 +215,10 @@ def get_receptionist_attendance_status(request):
                 now = timezone.now()
                 time_diff = now - attendance.login_time
                 hours_diff = time_diff.total_seconds() / 3600
-                local_time_in = attendance.login_time + timezone.timedelta(hours=3)
+                local_time_in = attendance.login_time + timezone.timedelta(minutes=-10)
                 if hours_diff < 1.0:
                     sign_out_time = attendance.login_time + timezone.timedelta(hours=1)
-                    local_sign_out_time = sign_out_time + timezone.timedelta(hours=3)
+                    local_sign_out_time = sign_out_time + timezone.timedelta(minutes=-10)
                     return JsonResponse({
                         'success': True,
                         'status': 'signed_in',
@@ -259,7 +259,7 @@ def get_receptionist_weekly_attendance(request):
     try:
         teacher = _get_or_create_receptionist_teacher(request.user)
         current_time = timezone.now()
-        local_time = current_time + timezone.timedelta(hours=3)
+        local_time = current_time + timezone.timedelta(minutes=-10)
         current_date = local_time.date()
 
         days_since_monday = current_date.weekday()
@@ -312,18 +312,25 @@ def get_receptionist_weekly_attendance(request):
 
 @receptionist_required
 def student_register(request):
-    """Create a new student and optionally assign units for a semester."""
+    """Create a new student."""
     if request.method == 'POST':
         form = StudentRegistrationForm(request.POST)
         if form.is_valid():
             student = form.save()
-            messages.success(request, f'Student {student.student_name} ({student.studentID}) registered successfully.')
-            return redirect('cambridge:student_update', student_id=student.id)
+            # Set the nominal roll registration date
+            student.next_semester_registration_date = timezone.now()
+            student.save()
+            messages.success(request, f'Student {student.student_name} ({student.studentID}) registered successfully for Semester 1 with nominal roll checked.')
+            return redirect('cambridge:receptionist_dashboard')
         else:
             messages.error(request, 'Please correct the errors below.')
     else:
         form = StudentRegistrationForm()
-    return render(request, 'cambridge/receptionist_student_form.html', {'form': form, 'is_create': True})
+    
+    return render(request, 'cambridge/receptionist_student_form.html', {
+        'form': form, 
+        'is_create': True
+    })
 
 
 @receptionist_required

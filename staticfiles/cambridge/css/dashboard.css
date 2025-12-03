@@ -128,7 +128,11 @@ body {
 .main-content {
     flex: 1;
     padding: 20px;
-    background-color: var(--background-color);
+    margin-left: 0;
+    margin-top: 50px;
+    width: 100%;
+    padding: 15px;
+    background-color: #bfb3b3;
 }
 
 .dashboard-header {
@@ -486,6 +490,7 @@ body {
         position: fixed;
         left: 0;
         top: 0;
+        margin-top:50px;
         height: 100vh;
         z-index: 1000;
         margin-left: 0;
@@ -497,10 +502,7 @@ body {
         margin-left: 0;
     }
 
-    .main-content {
-        margin-left: 0;
-        width: 100%;
-    }
+    
 }
 
 /* Dropdown menu in sidebar */
@@ -667,25 +669,22 @@ body {
         margin: 10px;
     }
 
-    .sidebar {
+    /* .sidebar {
         position: fixed;
         left: -100%;
         top: 0;
         height: 100vh;
         z-index: 999;
         margin: 0;
-        transition: 0.3s;
-    }
+        margin-top:50px;
+        transition: 0.3s; */
+    /* } */
 
     .sidebar.active {
         left: 0;
     }
 
-    .main-content {
-        padding: 10px;
-        margin-top: 60px;
-    }
-
+    
     /* Top Ribbon Adjustments */
     .top-ribbon {
         padding: 10px 50px;

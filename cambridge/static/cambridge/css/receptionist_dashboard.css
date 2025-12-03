@@ -1,0 +1,154 @@
+:root {
+    --primary-color: #007bff;    /* Bright blue for header */
+    --secondary-color: #00B2FF;  /* Light blue for accents */
+    --accent-color: #e3f2fd;     /* Very light blue for cards/backgrounds */
+    --background-color: #ffffff; /* White background */
+    --text-color: #222e3a;       /* Dark blue for text */
+    --heading-font: 'Poppins', sans-serif;
+    --body-font: 'Open Sans', sans-serif;
+    --base-font-size: 14px;
+    --small-font-size: 12px;
+    --smaller-font-size: 11px;
+    --title-font-size: 20px;
+    --subtitle-font-size: 16px;
+    --sidebar-width: 250px;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--body-font);
+    font-size: var(--base-font-size);
+    background-color: var(--background-color);
+}
+
+.receptionist-dashboard-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: calc(100vh - 140px);
+    margin: 20px;
+}
+
+.header {
+    width: 100%;
+    background-color: var(--primary-color);
+    color: #fff;
+    padding: 15px;
+    text-align: center;
+    font-size: var(--title-font-size);
+    font-family: var(--heading-font);
+    border-radius: 5px;
+}
+
+/* Top Ribbon */
+.top-ribbon {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: var(--primary-color);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.top-ribbon .college-logo img {
+    height: 50px;
+}
+
+.top-ribbon .login-header {
+    text-align: center;
+}
+
+.top-ribbon .login-header h1 {
+    margin: 0;
+    font-size: var(--title-font-size);
+    font-family: var(--heading-font);
+}
+
+.top-ribbon .login-header .subtitle {
+    font-size: var(--small-font-size);
+    color: var(--accent-color);
+}
+
+.top-ribbon .user-actions .logout-btn {
+    color: #fff;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+/* Dashboard Header */
+.ribbon-header {
+    background-color: var(--primary-color);
+    color: #fff;
+    padding: 15px;
+    border-radius: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.ribbon-header .btn {
+    margin-left: 10px;
+}
+
+/* Cards */
+.card {
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.card .card-body {
+    display: flex;
+    align-items: center;
+}
+
+.card .card-body .text-muted {
+    font-size: var(--small-font-size);
+}
+
+/* Attendance Section */
+#signInBtn, #signOutBtn {
+    font-size: var(--subtitle-font-size);
+    padding: 10px;
+    border-radius: 5px;
+}
+
+#attendanceStatus {
+    font-size: var(--small-font-size);
+    padding: 10px;
+    border-radius: 5px;
+}
+
+.table {
+    margin-top: 20px;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.table thead {
+    background-color: var(--primary-color);
+    color: #fff;
+}
+
+.table tbody tr:hover {
+    background-color: var(--accent-color);
+}
+
+/* General Layout */
+.row {
+    margin-bottom: 20px;
+}
+
+.alert {
+    border-radius: 5px;
+    padding: 10px;
+}

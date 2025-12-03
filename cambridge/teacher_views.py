@@ -1,3 +1,98 @@
+from django.views.decorators.http import require_GET
+
+@require_GET
+def list_units(request):
+    """API endpoint to list all units, with optional search query (?q=...)"""
+    q = request.GET.get('q', '').strip()
+    units = Unit.objects.all()
+    if q:
+        units = units.filter(models.Q(unit_code__icontains=q) | models.Q(unit_name__icontains=q))
+    units_data = [
+        {
+            'unit_code': unit.unit_code,
+            'unit_name': unit.unit_name
+        }
+        for unit in units.order_by('unit_code')
+    ]
+    return JsonResponse({'success': True, 'units': units_data})
+
+# API endpoint to search for a student by admission number (studentID)
+@require_GET
+def search_student_by_admission(request):
+    admission = request.GET.get('admission')
+    if not admission:
+        return JsonResponse({'success': False, 'message': 'Admission number required.'}, status=400)
+    
+    # First try exact match
+    try:
+        student = Student.objects.get(studentID=admission)
+        data = {
+            'success': True,
+            'student': {
+                'name': student.student_name,
+                'admission': student.studentID,
+                'program': str(student.course),
+                'year': student.current_semester,
+                'status': 'Active',
+                'gender': student.gender,
+                'admission_type': student.admission_type,
+                'contact': student.student_contact,
+                'county': student.county,
+                'parent_guardian': student.parent_guardian,
+                'registration_date': student.registration_date.strftime('%Y-%m-%d'),
+            }
+        }
+        return JsonResponse(data)
+    except Student.DoesNotExist:
+        # If exact match fails, try partial matching
+        students = Student.objects.filter(studentID__icontains=admission)
+        if students.exists():
+            # If only one partial match, return it
+            if students.count() == 1:
+                student = students.first()
+                data = {
+                    'success': True,
+                    'student': {
+                        'name': student.student_name,
+                        'admission': student.studentID,
+                        'program': str(student.course),
+                        'year': student.current_semester,
+                        'status': 'Active',
+                        'gender': student.gender,
+                        'admission_type': student.admission_type,
+                        'contact': student.student_contact,
+                        'county': student.county,
+                        'parent_guardian': student.parent_guardian,
+                        'registration_date': student.registration_date.strftime('%Y-%m-%d'),
+                    }
+                }
+                return JsonResponse(data)
+            else:
+                # Multiple matches found, return list of matching students
+                students_data = []
+                for student in students:
+                    students_data.append({
+                        'name': student.student_name,
+                        'admission': student.studentID,
+                        'program': str(student.course),
+                        'year': student.current_semester,
+                        'status': 'Active',
+                        'gender': student.gender,
+                        'admission_type': student.admission_type,
+                        'contact': student.student_contact,
+                        'county': student.county,
+                        'parent_guardian': student.parent_guardian,
+                        'registration_date': student.registration_date.strftime('%Y-%m-%d'),
+                    })
+                
+                return JsonResponse({
+                    'success': True,
+                    'multiple_matches': True,
+                    'message': f'Found {students.count()} students matching "{admission}"',
+                    'students': students_data
+                })
+        else:
+            return JsonResponse({'success': False, 'message': 'Student not found.'}, status=404)
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import authenticate
@@ -25,11 +120,13 @@ def teacher_login(request):
         teacher_id = request.POST.get('teacher_id')
         password = request.POST.get('password')
         
-        # Authenticate teacher
-        teacher = authenticate(request, teacher_id=teacher_id, password=password)
+        # Try to authenticate with the custom backend
+        from .backends import TeacherAuthBackend
+        backend = TeacherAuthBackend()
+        teacher = backend.authenticate(request, teacher_id=teacher_id, password=password)
         
         if teacher is not None:
-            # Store teacher ID in session
+            # Use Django's session to track login
             request.session['teacher_id'] = teacher.id
             messages.success(request, f'Welcome back, {teacher.teacher_name}!')
             return redirect('cambridge:teacher_dashboard')
@@ -40,9 +137,8 @@ def teacher_login(request):
 
 def teacher_logout(request):
     """Teacher logout view"""
-    if 'teacher_id' in request.session:
-        del request.session['teacher_id']
-    messages.success(request, 'You have been successfully logged out.')
+    request.session.pop('teacher_id', None)
+    messages.success(request, 'You have been logged out successfully.')
     return redirect('cambridge:teacher_login')
 
 def teacher_dashboard(request):
@@ -50,26 +146,65 @@ def teacher_dashboard(request):
     teacher = get_logged_in_teacher(request)
     if not teacher:
         return redirect('cambridge:teacher_login')
-    
     # Get current semester
     current_semester = "2"  # You can make this dynamic
-    
     # Get teacher's assigned units for current semester
     assigned_units = teacher.get_active_assignments(semester=current_semester)
-    
     # If no assignments found for current semester, show all active assignments
     if not assigned_units.exists():
         assigned_units = teacher.get_active_assignments()
-    
     # Get system settings
     from .models import SystemSettings
     system_settings = SystemSettings.get_settings()
-    
+    # --- Courses & grouped units filter for teacher UI ---
+    # Provide list of courses for select box
+    courses = Course.objects.order_by('course_name')
+    selected_course_code = request.GET.get('course')
+    only_mine = request.GET.get('only_mine') in ('1', 'true', 'on', 'yes')
+
+    grouped_units = {}
+    grouped_units_list = []
+    if selected_course_code:
+        try:
+            course = Course.objects.get(course_code=selected_course_code)
+            # Get course units (CourseUnit) with related Unit
+            course_units = course.courseunit_set.select_related('unit').order_by('semester_offered')
+            # get set of unit codes assigned to this teacher
+            teacher_assigned_unit_codes = set(TeacherUnitAssignment.objects.filter(teacher=teacher, is_active=True).values_list('unit__unit_code', flat=True))
+            for cu in course_units:
+                sem = cu.semester_offered or 'Not specified'
+                is_assigned = cu.unit.unit_code in teacher_assigned_unit_codes
+                if only_mine and not is_assigned:
+                    continue
+                grouped_units.setdefault(sem, []).append({'unit': cu.unit, 'is_assigned': is_assigned, 'course_unit': cu})
+            # convert to ordered list for template iteration
+            for sem in sorted(grouped_units.keys()):
+                grouped_units_list.append({'semester': sem, 'units': grouped_units[sem]})
+        except Course.DoesNotExist:
+            grouped_units_list = []
+    # Handle student filtering
+    filtered_students = None
+    if request.method == 'POST' and 'filter_students' in request.POST:
+        from .forms import TeacherStudentFilterForm
+        form = TeacherStudentFilterForm(teacher=teacher, data=request.POST)
+        if form.is_valid():
+            filtered_students = form.filter_queryset(teacher=teacher)
+        else:
+            messages.error(request, 'Please correct the errors below.')
+    else:
+        from .forms import TeacherStudentFilterForm
+        form = TeacherStudentFilterForm(teacher=teacher)
     context = {
         'teacher': teacher,
         'assigned_units': assigned_units,
         'current_semester': current_semester,
         'system_settings': system_settings,
+        'filter_form': form,
+        'filtered_students': filtered_students,
+        'courses': courses,
+        'grouped_units_list': grouped_units_list,
+        'selected_course_code': selected_course_code,
+        'only_mine': only_mine,
     }
     return render(request, 'cambridge/teacher_dashboard.html', context)
 
@@ -79,31 +214,39 @@ def teacher_unit_students(request, unit_code):
     if not teacher:
         return redirect('cambridge:teacher_login')
     
-    # Verify teacher is assigned to this unit
-    unit_assignment = get_object_or_404(
-        TeacherUnitAssignment,
-        teacher=teacher,
-        unit__unit_code=unit_code,
-        is_active=True
-    )
-    
-    unit = unit_assignment.unit
-    semester = unit_assignment.semester
+    try:
+        # Get the unit
+        unit = Unit.objects.get(unit_code=unit_code)
+        
+        # Verify teacher is assigned to this unit
+        unit_assignment = TeacherUnitAssignment.objects.filter(
+            teacher=teacher,
+            unit=unit,
+            is_active=True
+        ).first()
+        
+        if not unit_assignment:
+            messages.error(request, 'You are not assigned to this unit.')
+            return redirect('cambridge:teacher_dashboard')
+        
+        # Get students who are enrolled in courses that include this unit
+        students = Student.objects.filter(
+            course__courseunit__unit=unit
+        ).distinct().select_related('course').order_by('student_name')
+        
+        context = {
+            'teacher': teacher,
+            'unit': unit,
+            'students': students,
+            'unit_assignment': unit_assignment,
+        }
+        
+        return render(request, 'cambridge/teacher_unit_students.html', context)
+        
+    except Unit.DoesNotExist:
+        messages.error(request, 'Unit not found.')
+        return redirect('cambridge:teacher_dashboard')
 
-    # Get teacher's assigned units for current semester
-    # This will be used to populate the subject dropdown
-    assigned_units = teacher.get_active_assignments()
-
-    context = {
-        'teacher': teacher,
-        'unit': unit,
-        'semester': semester,
-        'assigned_units': assigned_units,
-    }
-    
-    return render(request, 'cambridge/teacher_unit_students.html', context)
-
-@csrf_exempt
 def save_student_results(request):
     """API endpoint to save student results"""
     if request.method != 'POST':
@@ -150,52 +293,85 @@ def save_student_results(request):
         
         unit = unit_assignment.unit
         saved_count = 0
-        updated_count = 0
-        
+        import logging
         for result_data in results_data:
             student_id = result_data.get('student_id')
             total_marks = result_data.get('total_marks')
             grade = result_data.get('grade')
+            logging.info(f"Processing: student_id={student_id}, total_marks={total_marks}, grade={grade}, unit_code={unit_code}, semester={semester}")
             if not all([student_id, total_marks is not None, grade]):
+                logging.warning(f"Missing data for student_id={student_id}")
                 continue
             # Validate marks (0-100)
             try:
                 total_marks = int(total_marks)
-            except Exception:
+            except Exception as e:
+                logging.warning(f"Invalid marks for student_id={student_id}: {total_marks} ({e})")
                 continue
             if not (0 <= total_marks <= 100):
+                logging.warning(f"Marks out of range for student_id={student_id}: {total_marks}")
                 continue
             try:
                 student = Student.objects.get(studentID=student_id)
                 # Verify that the student is enrolled in a course that includes this unit
                 if not student.course.courseunit_set.filter(unit=unit).exists():
+                    logging.warning(f"Student {student_id} not enrolled in unit {unit_code}")
                     continue  # Skip students not enrolled in this unit
-                # Check if result already exists
-                result, created = Result.objects.get_or_create(
-                    studentID=student,
-                    unit=unit,
-                    semester=semester,
-                    defaults={
-                        'total_marks': total_marks,
-                        'grade': grade
-                    }
-                )
-                if not created:
-                    # Update existing result
-                    result.total_marks = total_marks
-                    result.grade = grade
-                    result.save()
-                    updated_count += 1
-                else:
+                # Only create a new result if one does not already exist
+                if not Result.objects.filter(studentID=student, unit=unit, semester=semester).exists():
+                    Result.objects.create(
+                        studentID=student,
+                        unit=unit,
+                        semester=semester,
+                        total_marks=total_marks,
+                        grade=grade
+                    )
+                    # Persist RegisteredUnits.is_checked when appropriate
+                    # Support per-row done checkbox field names: 'done', 'is_done', 'checked'
+                    done_flag = result_data.get('done') if 'done' in result_data else result_data.get('is_done', result_data.get('checked'))
+
+                    from cambridge.models import RegisteredUnits
+                    try:
+                        # If done_flag explicitly provided, use it to set is_checked
+                        if done_flag is not None:
+                            if isinstance(done_flag, bool):
+                                is_checked_val = done_flag
+                            else:
+                                try:
+                                    is_checked_val = int(done_flag) != 0
+                                except Exception:
+                                    is_checked_val = str(done_flag).lower() in ('1', 'true', 'yes', 'on')
+
+                            try:
+                                RegisteredUnits.objects.update_or_create(
+                                    student=student,
+                                    unit_code=unit.unit_code,
+                                    semester=semester,
+                                    defaults={'is_ checked': is_checked_val}
+                                )
+                            except Exception:
+                                logging.error(f"Failed to update/create RegisteredUnits for student={student_id}")
+                        else:
+                            # No explicit done flag; apply rule: mark checked when marks > 1
+                            if total_marks > 1:
+                                RegisteredUnits.objects.update_or_create(
+                                    student=student,
+                                    unit_code=unit.unit_code,
+                                    semester=semester,
+                                    defaults={'is_checked': True}
+                                )
+                    except Exception as e:
+                        logging.error(f"Error updating RegisteredUnits for student={student_id}: {e}")
                     saved_count += 1
+                else:
+                    logging.info(f"Result already exists for student={student_id}, unit_code={unit.unit_code}, semester={semester}. Skipping.")
             except Student.DoesNotExist:
+                logging.error(f"Student not found: {student_id}")
                 continue
-        
         return JsonResponse({
             'success': True,
-            'message': f'Results saved successfully. {saved_count} new results, {updated_count} updated.',
-            'saved_count': saved_count,
-            'updated_count': updated_count
+            'message': f'Results saved successfully. {saved_count} new results.',
+            'saved_count': saved_count
         })
         
     except TeacherUnitAssignment.DoesNotExist:
@@ -227,9 +403,15 @@ def teacher_unit_students_filter(request):
     except TeacherUnitAssignment.DoesNotExist:
         return JsonResponse({'success': False, 'message': 'You are not assigned to this unit for the selected semester.'}, status=403)
 
-    # Get students who are enrolled in courses that include this unit
+    # Get students who are REGISTERED (enrolled) for this unit
+    # and whose current semester matches the selected semester
+    try:
+        sem_int = int(semester)
+    except Exception:
+        sem_int = semester
     students = Student.objects.filter(
-        course__courseunit__unit=unit
+        registered_units__unit_code=unit.unit_code,
+        current_semester=sem_int
     ).distinct().order_by('student_name')
 
     # Get existing results for this unit and semester
@@ -306,15 +488,17 @@ def load_students_for_marks(request):
     teacher = get_logged_in_teacher(request)
     if not teacher:
         return JsonResponse({'success': False, 'message': 'Teacher not authenticated'})
-    
+
+
     # Get parameters
     enrollment_semester = request.GET.get('enrollment_semester')
-    marks_semester = request.GET.get('marks_semester')
     subject = request.GET.get('subject')
-    
-    if not enrollment_semester or not marks_semester or not subject:
-        return JsonResponse({'success': False, 'message': 'All parameters are required'})
-    
+    adm_suffix = request.GET.get('adm_suffix')
+
+    # Validate required parameters
+    if not enrollment_semester or not subject:
+        return JsonResponse({'success': False, 'message': 'Subject and enrollment_semester are required'})
+
     try:
         # Verify teacher is assigned to this unit
         unit_assignment = TeacherUnitAssignment.objects.filter(
@@ -322,30 +506,40 @@ def load_students_for_marks(request):
             unit__unit_code=subject,
             is_active=True
         ).first()
-        
+
         if not unit_assignment:
             return JsonResponse({'success': False, 'message': 'You are not assigned to this unit'})
-        
-        # Get students enrolled in courses that include this unit
-        # This represents students who are enrolled in the unit
-        students = Student.objects.filter(
+
+        # Get all students whose course includes the selected unit
+        # and whose current_semester matches the enrollment_semester
+        try:
+            es_int = int(enrollment_semester)
+        except Exception:
+            es_int = enrollment_semester
+
+        students_query = Student.objects.filter(
+            current_semester=es_int,
             course__courseunit__unit__unit_code=subject
         ).distinct()
-        
+
+        # Apply adm_suffix filter if provided
+        if adm_suffix:
+            students_query = students_query.filter(studentID__iendswith=adm_suffix)
+
         # Format students for JSON response
         students_data = []
-        for student in students:
+        for student in students_query:
             students_data.append({
                 'id': student.id,
                 'student_name': student.student_name,
                 'admission_number': student.studentID
             })
-        
+
         return JsonResponse({
             'success': True,
             'students': students_data
         })
-        
+
     except Exception as e:
         return JsonResponse({
             'success': False, 
@@ -443,6 +637,8 @@ def save_student_marks(request):
             student_id = result_data.get('student_id')
             total_marks = result_data.get('total_marks')
             grade = result_data.get('grade')
+            # Accept checkbox field names used by frontend: 'done', 'is_done', 'checked'
+            done_flag = result_data.get('done') if 'done' in result_data else result_data.get('is_done', result_data.get('checked'))
             
             if student_id and total_marks:
                 # Get the student object
@@ -460,12 +656,71 @@ def save_student_marks(request):
                             'grade': grade
                         }
                     )
+                    # If a done checkbox was provided for this row, persist it to RegisteredUnits.is_checked
+                    try:
+                        if done_flag is not None:
+                            # Interpret many common truthy values
+                            is_checked_val = False
+                            if isinstance(done_flag, bool):
+                                is_checked_val = done_flag
+                            else:
+                                try:
+                                    is_checked_val = int(done_flag) != 0
+                                except Exception:
+                                    is_checked_val = str(done_flag).lower() in ('1', 'true', 'yes', 'on')
+
+                            # Update or create RegisteredUnits record for this student/unit/semester
+                            try:
+                                # RegisteredUnits.semester is IntegerField; try converting
+                                try:
+                                    reg_sem = int(marks_semester)
+                                except Exception:
+                                    reg_sem = marks_semester
+
+                                RegisteredUnits.objects.update_or_create(
+                                    student=student,
+                                    unit_code=unit.unit_code,
+                                    semester=reg_sem,
+                                    defaults={'is_checked': is_checked_val}
+                                )
+                            except Exception:
+                                # Non-fatal; keep saving results even if this fails
+                                pass
+                    except Exception:
+                        pass
                     saved_count += 1
                 except Student.DoesNotExist:
                     continue
                 except Unit.DoesNotExist:
                     continue
         
+        # After saving results, mark RegisteredUnits.is_checked=True for students who have marks > 1
+        try:
+            # Ensure we have a Unit instance
+            unit = Unit.objects.get(unit_code=subject)
+            # Normalize semester to integer for RegisteredUnits.semester (RegisteredUnits.semester is IntegerField)
+            try:
+                sem_value = int(marks_semester)
+            except Exception:
+                sem_value = marks_semester
+
+            # Find students who have results for this unit/semester with marks > 1
+            student_pks = Result.objects.filter(
+                unit=unit,
+                semester=str(marks_semester),
+                total_marks__gt=1
+            ).values_list('studentID', flat=True)
+
+            if student_pks:
+                RegisteredUnits.objects.filter(
+                    unit_code=unit.unit_code,
+                    semester=sem_value,
+                    student__in=list(student_pks)
+                ).update(is_checked=True)
+        except Exception:
+            # Non-fatal: continue even if we can't update RegisteredUnits
+            pass
+
         return JsonResponse({
             'success': True,
             'message': f'Successfully saved {saved_count} results',
@@ -604,7 +859,7 @@ def assign_unit_to_teacher(request):
         assignment = TeacherUnitAssignment.objects.create(
             teacher=teacher,
             unit=unit,
-            semester="1",  # Default semester
+            semester="2",  # Default semester
             is_active=True
         )
         
@@ -661,7 +916,7 @@ def teacher_sign_in(request):
             # Check if teacher is currently signed in
             if not attendance.logout_time:
                 # Teacher is currently signed in
-                local_time_in = attendance.login_time + timezone.timedelta(hours=3)
+                local_time_in = attendance.login_time + timezone.timedelta(minutes=-10)
                 return JsonResponse({
                     'success': False, 
                     'message': 'You are already signed in for today',
@@ -670,8 +925,8 @@ def teacher_sign_in(request):
                 })
             else:
                 # Teacher was already signed in and signed out today - prevent multiple sign-ins
-                local_time_in = attendance.login_time + timezone.timedelta(hours=3)
-                local_time_out = attendance.logout_time + timezone.timedelta(hours=3)
+                local_time_in = attendance.login_time + timezone.timedelta(minutes=-10)
+                local_time_out = attendance.logout_time + timezone.timedelta(minutes=-10)
                 return JsonResponse({
                     'success': False, 
                     'message': f'You have already signed in today from {local_time_in.strftime("%I:%M %p")} to {local_time_out.strftime("%I:%M %p")}. Only one sign-in per day is allowed.',
@@ -716,7 +971,7 @@ def teacher_sign_out(request):
     try:
         # Get current time in local timezone (add 3 hours for EAT)
         current_time = timezone.now()
-        local_time = current_time + timezone.timedelta(hours=3)
+        local_time = current_time + timezone.timedelta(minutes=-10)
         current_date = local_time.date()
         
         # Get today's attendance record
@@ -750,8 +1005,8 @@ def teacher_sign_out(request):
                 # Check if 1 hour has passed
         if hours_diff < 0.10:
             # Calculate when they can sign out (1700 PM format)
-            sign_out_time = attendance.login_time + timezone.timedelta(hours=1)
-            local_sign_out_time = sign_out_time + timezone.timedelta(hours=3)
+            sign_out_time = attendance.login_time + timezone.timedelta(hours=0)
+            local_sign_out_time = sign_out_time + timezone.timedelta(hours=0)
             sign_out_time_str = local_sign_out_time.strftime('%I:%M %p')
             
             return JsonResponse({
@@ -791,7 +1046,7 @@ def get_teacher_weekly_attendance(request):
     try:
         # Get current date in local timezone
         current_time = timezone.now()
-        local_time = current_time + timezone.timedelta(hours=3)
+        local_time = current_time + timezone.timedelta(minutes=-10)
         current_date = local_time.date()
         
         # Calculate Monday of current week
@@ -868,7 +1123,7 @@ def get_teacher_attendance_status(request):
     try:
         # Get current time in local timezone (add 3 hours for EAT)
         current_time = timezone.now()
-        local_time = current_time + timezone.timedelta(hours=3)
+        local_time = current_time + timezone.timedelta(minutes=-10)
         current_date = local_time.date()
         
         # Get today's attendance record
@@ -881,8 +1136,8 @@ def get_teacher_attendance_status(request):
             if attendance.logout_time:
                 # Teacher is signed out for today
                 # Convert stored times to local timezone for display (add 3 hours)
-                local_time_in = attendance.login_time + timezone.timedelta(hours=3)
-                local_time_out = attendance.logout_time + timezone.timedelta(hours=3)
+                local_time_in = attendance.login_time + timezone.timedelta(minutes=-10)
+                local_time_out = attendance.logout_time + timezone.timedelta(minutes=-10)
                 
                 return JsonResponse({
                     'success': True,
@@ -900,12 +1155,12 @@ def get_teacher_attendance_status(request):
                 hours_diff = time_diff.total_seconds() / 3600
                 
                 # Convert stored time to local timezone for display (add 3 hours)
-                local_time_in = attendance.login_time + timezone.timedelta(hours=3)
+                local_time_in = attendance.login_time + timezone.timedelta(minutes=-10)
                 
                 if hours_diff < 1.0:
                     # Cannot sign out yet
                     sign_out_time = attendance.login_time + timezone.timedelta(hours=1)
-                    local_sign_out_time = sign_out_time + timezone.timedelta(hours=3)
+                    local_sign_out_time = sign_out_time + timezone.timedelta(minutes=-10)
                     sign_out_time_str = local_sign_out_time.strftime('%I:%M %p')
                     hours_remaining = round(1.0 - hours_diff, 2)
                     
@@ -997,7 +1252,8 @@ def get_registered_students_for_unit(request):
         # Get students who have registered for this unit in the specified semester
         registered_students = RegisteredUnits.objects.filter(
             unit_code=unit_code,
-            semester=semester_int
+            semester=semester_int,
+            is_checked=False
         ).select_related('student', 'student__course')
         
         # Get existing results for this unit and semester
@@ -1113,7 +1369,7 @@ def save_registered_student_results(request):
                         'grade': grade
                     }
                 )
-                
+
                 if not created:
                     # Update existing result
                     result.total_marks = total_marks
@@ -1122,6 +1378,36 @@ def save_registered_student_results(request):
                     updated_count += 1
                 else:
                     saved_count += 1
+
+                # Persist RegisteredUnits.is_checked based on per-row done flag or marks > 1
+                try:
+                    done_flag = result_data.get('done') if 'done' in result_data else result_data.get('is_done', result_data.get('checked'))
+                    # Determine is_checked value
+                    if done_flag is not None:
+                        if isinstance(done_flag, bool):
+                            is_checked_val = done_flag
+                        else:
+                            try:
+                                is_checked_val = int(done_flag) != 0
+                            except Exception:
+                                is_checked_val = str(done_flag).lower() in ('1', 'true', 'yes', 'on')
+                    else:
+                        # Apply default rule: marks > 1 means checked
+                        is_checked_val = total_marks > 1
+
+                    # Update or create RegisteredUnits for this student/unit/semester
+                    try:
+                        RegisteredUnits.objects.update_or_create(
+                            student=student,
+                            unit_code=unit_code,
+                            semester=int(semester),
+                            defaults={'is_checked': is_checked_val}
+                        )
+                    except Exception:
+                        # Non-fatal: log and continue
+                        errors.append(f"Failed to update RegisteredUnits for student {student_id}")
+                except Exception as e:
+                    errors.append(f"Error updating registration status for student {student_id}: {e}")
                     
             except Student.DoesNotExist:
                 errors.append(f"Student with ID {student_id} not found")
@@ -1146,4 +1432,118 @@ def save_registered_student_results(request):
     except json.JSONDecodeError:
         return JsonResponse({'success': False, 'message': 'Invalid JSON data'}, status=400)
     except Exception as e:
-        return JsonResponse({'success': False, 'message': f'Error saving results: {str(e)}'}, status=500) 
+        return JsonResponse({'success': False, 'message': f'Error saving results: {str(e)}'}, status=500)
+
+@require_GET
+def student_performance(request, student_id):
+    """Display academic performance for a student."""
+    from django.shortcuts import get_object_or_404, render
+    student = get_object_or_404(Student, studentID=student_id)
+    results = Result.objects.filter(studentID=student).select_related('unit').order_by('semester')
+    # Calculate average marks and grade
+    if results:
+        avg_marks = round(sum(r.total_marks for r in results) / len(results), 2)
+        # Simple grade average: most common grade
+        from collections import Counter
+        grades = [r.grade for r in results]
+        avg_grade = Counter(grades).most_common(1)[0][0]
+    else:
+        avg_marks = 0
+        avg_grade = "N/A"
+    return render(request, 'cambridge/student_performance.html', {
+        'student': student,
+        'results': results,
+        'avg_marks': avg_marks,
+        'avg_grade': avg_grade,
+    })
+
+def filter_students(request):
+    """Filter students by unit, class, and semester - works with partial criteria"""
+    teacher = get_logged_in_teacher(request)
+    if not teacher:
+        return JsonResponse({'success': False, 'message': 'Teacher not authenticated'}, status=401)
+    
+    unit_code = request.GET.get('unit')
+    course_code = request.GET.get('class')
+    semester = request.GET.get('semester')
+    
+    # At least one criteria must be provided
+    if not any([unit_code, course_code, semester]):
+        return JsonResponse({'success': False, 'message': 'At least one filter criteria is required'}, status=400)
+    
+    try:
+        # Start with all students
+        students_query = Student.objects.all()
+        
+        # Apply unit filter if provided
+        if unit_code:
+            # Filter students whose course includes this unit (from database, not registered_units)
+            students_query = students_query.filter(
+                course__courseunit__unit__unit_code=unit_code
+            )
+        
+        # Apply course filter if provided (ensure correct matching)
+        if course_code:
+            # Try to match by course_code first, then by course ID if that fails
+            try:
+                # If course_code is a number, treat it as course ID
+                if course_code.isdigit():
+                    students_query = students_query.filter(course__id=course_code)
+                else:
+                    students_query = students_query.filter(course__course_code=course_code)
+            except (ValueError, AttributeError):
+                # Fallback to course_code matching
+                students_query = students_query.filter(course__course_code=course_code)
+        
+        # Apply semester filter if provided - strictly use student's current_semester
+        if semester:
+            try:
+                sem_int = int(semester)
+            except Exception:
+                sem_int = semester
+            students_query = students_query.filter(current_semester=sem_int)
+        
+        # Get distinct students and order by name
+        students = students_query.distinct().select_related('course').order_by('student_name')
+        
+        # Format student data
+        students_data = []
+        for student in students:
+            # Get the specific unit and semester info for this student if unit filter was applied
+            unit_info = ""
+            semester_info = ""
+            if unit_code:
+                try:
+                    registered_unit = student.registered_units.filter(unit_code=unit_code).first()
+                    if registered_unit:
+                        semester_info = f"Semester {registered_unit.semester}"
+                except:
+                    pass
+            
+            students_data.append({
+                'student_id': student.studentID,
+                'student_name': student.student_name,
+                'course_name': student.course.course_name,
+                'current_semester': student.current_semester,
+                'gender': student.gender,
+                'admission_type': student.admission_type,
+                'contact': student.student_contact,
+                'county': student.county,
+                'parent_guardian': student.parent_guardian,
+                'registration_date': student.registration_date.strftime('%Y-%m-%d'),
+                'unit_semester': semester_info,
+            })
+        
+        return JsonResponse({
+            'success': True,
+            'students': students_data,
+            'count': len(students_data),
+            'filters': {
+                'unit': unit_code or 'Any',
+                'class': course_code or 'Any',
+                'semester': semester or 'Any'
+            }
+        })
+        
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'Error filtering students: {str(e)}'}, status=500)

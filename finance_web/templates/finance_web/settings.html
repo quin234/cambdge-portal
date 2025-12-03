@@ -1,0 +1,69 @@
+{% extends 'finance_web/base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Finance Settings</h2>
+
+    <!-- Add Other Charges Form -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-info text-white">Add Other Charges (e.g. Hostel Fee)</div>
+                <div class="card-body">
+                    <form method="post" action="">
+                        {% csrf_token %}
+                        {{ other_charges_form.as_p }}
+                        <button type="submit" name="add_other_charge" class="btn btn-info">Add Charge</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">Add Fee Structure</div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        {{ form.as_p }}
+                        <button type="submit" class="btn btn-primary">Add Fee Structure</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">Existing Fee Structures</div>
+                <div class="card-body">
+                    <table class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>Admission Type</th>
+                                <th>Academic Semester</th>
+                                <th>Total Fee Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for fee in fees %}
+                            <tr>
+                                <form method="post" style="display:contents;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="edit_id" value="{{ fee.id }}">
+                                    <td>{{ fee.admission_type }}</td>
+                                    <td>{{ fee.term_number }}</td>
+                                    <td>{{ fee.total_fee_amount }}</td>
+                                    <td><button type="submit" name="delete" value="1" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this fee structure?');">Delete</button></td>
+                                </form>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4">No fee structures found.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

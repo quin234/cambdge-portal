@@ -1,59 +1,218 @@
 {% extends 'cambridge/base.html' %}
 {% load cambridge_extras %}
-{% block content %}
-<div class="card shadow-sm">
-  <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-    <h5 class="mb-0"><i class="fas fa-file-alt"></i> Receptionist Reports</h5>
-    <a href="{% url 'cambridge:receptionist_dashboard' %}" class="btn btn-light btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
-  </div>
-  <div class="card-body">
-    <form method="post" class="mb-3">
-      {% csrf_token %}
-      <div class="row g-3">
-        <div class="col-md-3">{{ form.course.label_tag }} {{ form.course|add_class:'form-select' }}</div>
-        <div class="col-md-2">{{ form.semester.label_tag }} {{ form.semester|add_class:'form-control' }}</div>
-        <div class="col-md-3">{{ form.unit.label_tag }} {{ form.unit|add_class:'form-select' }}</div>
-        
-        <div class="col-md-1">{{ form.admission_date_from.label_tag }} {{ form.admission_date_from|add_class:'form-control' }}</div>
-        <div class="col-md-1">{{ form.admission_date_to.label_tag }} {{ form.admission_date_to|add_class:'form-control' }}</div>
-      </div>
-      <div class="mt-3 text-end">
-        <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Generate</button>
-      </div>
-    </form>
+{% load static %}
 
-    {% if results is not None %}
-    <div class="table-responsive">
-      <table class="table table-striped table-hover">
-        <thead class="table-light">
-          <tr>
-            <th>Student ID</th>
-            <th>Name</th>
-            <th>Course</th>
-            <th>Session</th>
-            <th>Semester</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for s in results %}
-          <tr>
-            <td>{{ s.studentID }}</td>
-            <td>{{ s.student_name }}</td>
-            <td>{{ s.course.course_code }} - {{ s.course.course_name }}</td>
-            <td>{{ s.study_session }}</td>
-            <td>{{ s.current_semester }}</td>
-          </tr>
-          {% empty %}
-          <tr>
-            <td colspan="5" class="text-center text-muted">No records found.</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% endif %}
-  </div>
-</div>
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'cambridge/css/receptionist_modern.css' %}">
 {% endblock %}
 
+{% block content %}
+<div class="receptionist-container">
+    <!-- Top Navigation Bar -->
+    <div class="top-navbar">
+        <div class="college-brand">
+            <div class="college-logo">
+                <img src="{% static 'cambridge/images/logo.png' %}" alt="Cambridge Universal College Logo">
+            </div>
+            <div class="college-info">
+                <h1>Cambridge Universal College</h1>
+                <p class="subtitle">VOI CITY CAMPUS - Receptionist Portal</p>
+            </div>
+        </div>
+        <div class="user-actions">
+            {% if request.user.is_authenticated %}
+            <div class="user-info">
+                <i class="fas fa-user-tie"></i>
+                <span>{{ request.user.get_username }}</span>
+            </div>
+            {% endif %}
+            <a href="{% url 'cambridge:receptionist_dashboard' %}" class="logout-btn">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
 
+    <div class="form-section">
+        <div class="form-header">
+            <h5><i class="fas fa-file-alt"></i> Receptionist Reports</h5>
+        </div>
+        <div class="form-body">
+            <form method="post" class="mb-6">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            {{ form.course.label_tag }}
+                            {{ form.course|add_class:'form-select' }}
+                            {% if form.course.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.course.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group">
+                            {{ form.semester.label_tag }}
+                            {{ form.semester|add_class:'form-control' }}
+                            {% if form.semester.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.semester.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            {{ form.unit.label_tag }}
+                            {{ form.unit|add_class:'form-select' }}
+                            {% if form.unit.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.unit.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group">
+                            {{ form.admission_date_from.label_tag }}
+                            {{ form.admission_date_from|add_class:'form-control' }}
+                            {% if form.admission_date_from.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.admission_date_from.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group">
+                            {{ form.admission_date_to.label_tag }}
+                            {{ form.admission_date_to|add_class:'form-control' }}
+                            {% if form.admission_date_to.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.admission_date_to.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 text-end">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter"></i> Generate Report
+                    </button>
+                </div>
+            </form>
+
+            {% if results is not None %}
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-table"></i> Report Results</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th><i class="fas fa-id-card"></i> Student ID</th>
+                                    <th><i class="fas fa-user"></i> Name</th>
+                                    <th><i class="fas fa-graduation-cap"></i> Course</th>
+                                    <th><i class="fas fa-calendar"></i> Session</th>
+                                    <th><i class="fas fa-book"></i> Semester</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in results %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-primary">{{ s.studentID }}</span>
+                                    </td>
+                                    <td>
+                                        <strong>{{ s.student_name }}</strong>
+                                    </td>
+                                    <td>
+                                        <div>
+                                            <span class="badge bg-info">{{ s.course.course_code }}</span>
+                                            <br>
+                                            <small class="text-muted">{{ s.course.course_name }}</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ s.study_session }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success">Semester {{ s.current_semester }}</span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-6">
+                                        <i class="fas fa-search fa-2x mb-3"></i>
+                                        <br>
+                                        No records found matching your criteria.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    {% if results %}
+                    <div class="mt-4 text-center">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            Found <strong>{{ results|length }}</strong> student(s) matching your criteria.
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add date picker functionality
+    const dateInputs = document.querySelectorAll('input[type="date"]');
+    dateInputs.forEach(input => {
+        // Set default values if empty
+        if (!input.value) {
+            const today = new Date();
+            input.value = today.toISOString().split('T')[0];
+        }
+    });
+    
+    // Form validation
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(event) {
+            const course = document.querySelector('select[name="course"]').value;
+            const semester = document.querySelector('input[name="semester"]').value;
+            const unit = document.querySelector('select[name="unit"]').value;
+            const dateFrom = document.querySelector('input[name="admission_date_from"]').value;
+            const dateTo = document.querySelector('input[name="admission_date_to"]').value;
+            
+            // At least one filter should be provided
+            if (!course && !semester && !unit && !dateFrom && !dateTo) {
+                event.preventDefault();
+                alert('Please provide at least one filter criteria to generate the report.');
+                return false;
+            }
+            
+            // Show loading state
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating Report...';
+            submitBtn.disabled = true;
+            
+            // Re-enable button after 3 seconds (in case of error)
+            setTimeout(() => {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }, 3000);
+        });
+    }
+});
+</script>
+{% endblock %}

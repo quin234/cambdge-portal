@@ -30,7 +30,7 @@ SECRET_KEY = 'django-insecure-inhu29hv#%f$ox857pppnc!l7(b1x=)6pb8x7rs533dsnp@l)y
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["*", "192.168.0.140",'192.168.30.13', "localhost", "127.0.0.1", "cambridgecollege.ddns.net"]
+ALLOWED_HOSTS = ["*",'127.0.0.1', "localhost",'192.168.0.140',"cambridgevoi.ddns.net"]
 
 
 # Application definition
@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     'cambridge',
     'crispy_forms',
     'crispy_bootstrap5',
+    'finance_web',
+    'widget_tweaks',
 ]
 
 MIDDLEWARE = [
@@ -85,8 +87,8 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'school_database_cambridge',
-        'USER': 'django_user',
-        'PASSWORD': 'mysecurepassword',
+        'USER': 'root',
+        'PASSWORD': 'iloveyoujaleth^100',
         'HOST': 'localhost',
         'PORT': '3306',
         'OPTIONS': {
@@ -160,7 +162,7 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # This is where Django will look for static files
 STATICFILES_DIRS = [
-    BASE_DIR / "cambridge/static",
+    BASE_DIR / "cambridge/css/static",
 ]
 
 # Default primary key field type

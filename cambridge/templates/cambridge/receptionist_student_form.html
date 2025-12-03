@@ -1,79 +1,435 @@
 {% extends 'cambridge/base.html' %}
 {% load cambridge_extras %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'cambridge/css/receptionist_modern.css' %}">
+<style>
+    .form-step {
+        display: none;
+    }
+    .form-step.active {
+        display: block;
+    }
+    .step-indicator {
+        display: flex;
+        justify-content: center;
+        margin-bottom: var(--space-8);
+    }
+    .step {
+        display: flex;
+        align-items: center;
+        margin: 0 var(--space-2);
+    }
+    .step-number {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--gray-300);
+        color: var(--gray-600);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        margin-right: var(--space-2);
+        transition: var(--transition-normal);
+    }
+    .step.active .step-number {
+        background: var(--primary-color);
+        color: var(--white);
+    }
+    .step.completed .step-number {
+        background: var(--success-color);
+        color: var(--white);
+    }
+    .step-label {
+        font-weight: 500;
+        color: var(--gray-600);
+    }
+    .step.active .step-label {
+        color: var(--primary-color);
+    }
+    .step.completed .step-label {
+        color: var(--success-color);
+    }
+    .step-line {
+        width: 60px;
+        height: 2px;
+        background: var(--gray-300);
+        margin: 0 var(--space-2);
+        transition: var(--transition-normal);
+    }
+    .step.completed + .step .step-line,
+    .step.completed .step-line {
+        background: var(--success-color);
+    }
+    .form-actions {
+        display: flex;
+        justify-content: space-between;
+        margin-top: var(--space-8);
+        padding-top: var(--space-6);
+        border-top: 1px solid var(--gray-200);
+    }
+    .progress-bar {
+        height: 4px;
+        background: var(--gray-200);
+        border-radius: var(--radius-full);
+        margin-bottom: var(--space-6);
+        overflow: hidden;
+    }
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+        border-radius: var(--radius-full);
+        transition: width var(--transition-slow);
+    }
+    .gender-selection {
+        display: flex;
+        gap: var(--space-4);
+        align-items: center;
+    }
+    .gender-selection .form-check {
+        margin: 0;
+        padding: 0;
+    }
+    .gender-selection .form-check-input {
+        margin-right: var(--space-2);
+        margin-top: 0;
+    }
+    .gender-selection .form-check-label {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-4);
+        border: 2px solid var(--gray-300);
+        border-radius: var(--radius-lg);
+        cursor: pointer;
+        transition: var(--transition-normal);
+        background: var(--white);
+        font-weight: 500;
+    }
+    .gender-selection .form-check-label:hover {
+        border-color: var(--primary-color);
+        background: rgba(37, 99, 235, 0.05);
+    }
+    .gender-selection .form-check-input:checked + .form-check-label {
+        border-color: var(--primary-color);
+        background: rgba(37, 99, 235, 0.1);
+        color: var(--primary-color);
+    }
+    .gender-selection .form-check-input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .gender-selection i {
+        font-size: var(--text-lg);
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="row">
-  <div class="col-lg-7">
-    <div class="card shadow-sm mb-3">
-      <div class="card-header bg-primary text-white">
-        <h5 class="mb-0">{% if is_create %}<i class="fas fa-user-plus"></i> Register Student{% else %}<i class="fas fa-user-edit"></i> Update Student{% endif %}</h5>
+<div class="receptionist-container">
+    <!-- Top Navigation Bar -->
+    <div class="top-navbar">
+        <div class="college-brand">
+            <div class="college-logo">
+                <img src="{% static 'cambridge/images/logo.png' %}" alt="Cambridge Universal College Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="logo-placeholder" style="display: none;">
+                    <i class="fas fa-university"></i>
+                </div>
+            </div>
+     
       </div>
-      <div class="card-body">
+        <div class="user-actions">
         {% if request.user.is_authenticated %}
-          <div class="alert alert-info py-2 mb-3">
-            <i class="fas fa-user-tie"></i> Logged in as: <strong>{{ request.user.get_username }}</strong>
+            <div class="user-info">
+                <i class="fas fa-user-tie"></i>
+                <span>{{ request.user.get_username }}</span>
           </div>
         {% endif %}
-        <form method="post" class="">
-          {% csrf_token %}
-          <div class="row g-3">
-            <div class="col-md-6">{{ form.studentID.label_tag }} {{ form.studentID|add_class:'form-control form-control-sm' }}</div>
-            <div class="col-md-6">{{ form.student_name.label_tag }} {{ form.student_name|add_class:'form-control form-control-sm' }}</div>
-            <div class="col-md-6">{{ form.student_contact.label_tag }} {{ form.student_contact|add_class:'form-control form-control-sm' }}</div>
-            <div class="col-md-6">{{ form.course.label_tag }} {{ form.course|add_class:'form-select form-select-sm' }}</div>
-            <div class="col-md-6">{{ form.county.label_tag }} {{ form.county|add_class:'form-control form-control-sm' }}</div>
-            <div class="col-md-6">{{ form.duration.label_tag }} {{ form.duration|add_class:'form-control form-control-sm' }}</div>
-            <div class="col-md-6">{{ form.study_session.label_tag }} {{ form.study_session|add_class:'form-select form-select-sm' }}</div>
-            <div class="col-md-6">{{ form.current_semester.label_tag }} {{ form.current_semester|add_class:'form-select form-select-sm' }}</div>
-            <div class="col-md-6">{{ form.password.label_tag }} {{ form.password|add_class:'form-control form-control-sm' }}</div>
-            {% if not is_create %}
-            <div class="col-md-6">
-              <label class="form-label">Registration Date</label>
-              <input type="text" class="form-control" value="{{ student.registration_date|date:'Y-m-d' }}" disabled>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <!-- Back to Dashboard Button -->
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+            <a href="{% url 'cambridge:receptionist_dashboard' %}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+        <div class="form-header">
+            <h5><i class="fas fa-user-plus"></i> Register New Student</h5>
+        </div>
+        <!-- Colored Frame for Form -->
+        <div class="form-body" style="background: #a0a7ad; border: 2px solid #007bff; border-radius: 1rem; padding: 2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+            <!-- Progress Bar -->
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 50%"></div>
+            </div>
+
+          
+
+            {% if request.user.is_authenticated %}
+            <div class="alert alert-info">
+                <i class="fas fa-user-tie"></i> 
+                Logged in as: <strong>{{ request.user.get_username }}</strong>
             </div>
             {% endif %}
-          </div>
-          <div class="mt-3 d-flex justify-content-between">
-            <a class="btn btn-outline-secondary" href="{% url 'cambridge:receptionist_dashboard' %}"><i class="fas fa-arrow-left"></i> Back</a>
-            <button type="submit" class="btn btn-primary btn-sm">{% if is_create %}<i class="fas fa-save"></i> Register{% else %}<i class="fas fa-save"></i> Update{% endif %}</button>
-          </div>
+
+            <form method="post" class="needs-validation" novalidate id="studentRegistrationForm">
+                {% csrf_token %}
+                
+                <!-- Step 1: Personal Information -->
+                <div class="form-step active" id="step1">
+                    <h6 class="mb-4"><i class="fas fa-user"></i> Personal Information</h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.studentID.label_tag }}
+                                {{ form.studentID|add_class:'form-control' }}
+                                <div class="form-text">Enter Student Admission Number</div>
+                                {% if form.studentID.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.studentID.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.student_name.label_tag }}
+                                {{ form.student_name|add_class:'form-control' }}
+                                {% if form.student_name.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.student_name.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.student_contact.label_tag }}
+                                {{ form.student_contact|add_class:'form-control' }}
+                                <div class="form-text">Enter phone number (e.g., +254712345678)</div>
+                                {% if form.student_contact.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.student_contact.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.county.label_tag }}
+                                {{ form.county|add_class:'form-control' }}
+                                {% if form.county.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.county.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.parent_guardian.label_tag }}
+                                {{ form.parent_guardian|add_class:'form-control' }}
+                                {% if form.parent_guardian.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.parent_guardian.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.gender.label_tag }}
+                                <div class="gender-selection mt-2">
+                                    {% for choice in form.gender %}
+                                        <div class="form-check form-check-inline">
+                                            <input type="radio" class="form-check-input" name="{{ choice.data.name }}" value="{{ choice.data.value }}" id="{{ choice.id_for_label }}" {% if choice.data.selected %}checked{% endif %}>
+                                            <label class="form-check-label" for="{{ choice.id_for_label }}">
+                                                <i class="fas fa-{% if choice.choice_label == 'Male' %}male{% else %}female{% endif %}"></i>
+                                                {{ choice.choice_label }}
+                                            </label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                {% if form.gender.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.gender.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Academic Information -->
+                <div class="form-step" id="step2">
+                    <h6 class="mb-4"><i class="fas fa-graduation-cap"></i> Academic Information</h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.course.label_tag }}
+                                {{ form.course|add_class:'form-select' }}
+                                <div class="form-text">Select the course the student will be enrolled in</div>
+                                {% if form.course.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.course.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.admission_type.label_tag }}
+                                {{ form.admission_type|add_class:'form-select' }}
+                                {% if form.admission_type.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.admission_type.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.duration.label_tag }}
+                                {{ form.duration|add_class:'form-control' }}
+                                <div class="form-text">Course duration in years</div>
+                                {% if form.duration.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.duration.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                {{ form.password.label_tag }}
+                                {{ form.password|add_class:'form-control' }}
+                                <div class="form-text">Default password for student login</div>
+                                {% if form.password.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.password.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Form Actions -->
+                <div class="form-actions" style="justify-content: flex-end;">
+                    <button type="submit" class="btn btn-success" id="submitBtn">
+                        <i class="fas fa-save"></i> Register Student
+                    </button>
+                </div>
         </form>
       </div>
     </div>
   </div>
-  <div class="col-lg-5">
-    {% if student %}
-    <div class="card shadow-sm">
-      <div class="card-header bg-light">
-        <h6 class="mb-0"><i class="fas fa-list"></i> Current Unit Registrations</h6>
-      </div>
-      <div class="card-body">
-        <div class="table-responsive">
-          <table class="table table-sm table-striped">
-            <thead class="table-light">
-              <tr>
-                <th>Unit Code</th>
-                <th>Semester</th>
-                <th>Registered On</th>
-              </tr>
-            </thead>
-            <tbody>
-            {% for ru in student.registered_units.all %}
-              <tr>
-                <td>{{ ru.unit_code }}</td>
-                <td>{{ ru.semester }}</td>
-                <td>{{ ru.registration_date|date:'Y-m-d H:i' }}</td>
-              </tr>
-            {% empty %}
-              <tr><td colspan="3" class="text-center text-muted">No unit registrations found.</td></tr>
-            {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    {% endif %}
-  </div>
-</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let currentStep = 1;
+    const totalSteps = 2;
+    const form = document.getElementById('studentRegistrationForm');
+    const nextBtn = document.getElementById('nextBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const progressFill = document.getElementById('progressFill');
+    
+    function updateStepIndicator() {
+        document.querySelectorAll('.step').forEach((step, index) => {
+            step.classList.remove('active', 'completed');
+            if (index + 1 < currentStep) {
+                step.classList.add('completed');
+            } else if (index + 1 === currentStep) {
+                step.classList.add('active');
+            }
+        });
+        
+        // Update progress bar
+        const progress = (currentStep / totalSteps) * 100;
+        progressFill.style.width = progress + '%';
+        
+        // Update buttons
+        prevBtn.style.display = currentStep > 1 ? 'block' : 'none';
+        nextBtn.style.display = currentStep < totalSteps ? 'block' : 'none';
+        submitBtn.style.display = currentStep === totalSteps ? 'block' : 'none';
+    }
+    
+    function showStep(step) {
+        document.querySelectorAll('.form-step').forEach(s => s.classList.remove('active'));
+        document.getElementById('step' + step).classList.add('active');
+        updateStepIndicator();
+    }
+    
+    function validateStep(step) {
+        const stepElement = document.getElementById('step' + step);
+        const requiredFields = stepElement.querySelectorAll('[required]');
+        let isValid = true;
+        
+        requiredFields.forEach(field => {
+            if (!field.value.trim()) {
+                field.classList.add('is-invalid');
+                isValid = false;
+            } else {
+                field.classList.remove('is-invalid');
+            }
+        });
+        
+        return isValid;
+    }
+    
+    nextBtn.addEventListener('click', function() {
+        if (validateStep(currentStep)) {
+            currentStep++;
+            showStep(currentStep);
+        }
+    });
+    
+    prevBtn.addEventListener('click', function() {
+        currentStep--;
+        showStep(currentStep);
+    });
+    
+    // Form submission
+    form.addEventListener('submit', function(e) {
+        if (!validateStep(currentStep)) {
+            e.preventDefault();
+            return false;
+        }
+        
+        // Show loading state
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registering...';
+        submitBtn.disabled = true;
+    });
+    
+    // Real-time validation
+    form.querySelectorAll('input, select').forEach(field => {
+        field.addEventListener('blur', function() {
+            if (this.hasAttribute('required') && !this.value.trim()) {
+                this.classList.add('is-invalid');
+            } else {
+                this.classList.remove('is-invalid');
+            }
+        });
+        
+        field.addEventListener('input', function() {
+            if (this.classList.contains('is-invalid') && this.value.trim()) {
+                this.classList.remove('is-invalid');
+            }
+        });
+    });
+    
+    // Auto-focus on first input
+    const firstInput = form.querySelector('input:not([disabled]), select:not([disabled])');
+    if (firstInput) {
+        firstInput.focus();
+    }
+});
+</script>
 {% endblock %}
-
-

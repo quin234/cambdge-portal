@@ -2,6 +2,8 @@ from django import forms
 from django.contrib.auth.models import User, Group
 from django.db.models import Q
 from .models import Student, Course, Unit, CourseUnit, RegisteredUnits
+from .models import LecturerEvaluation, Teacher, TeacherUnitAssignment
+from .models import Club, ClubJoinRequest, ClubMembership
 
 
 class ReceptionistLoginForm(forms.Form):
@@ -16,7 +18,7 @@ class StudentRegistrationForm(forms.ModelForm):
         model = Student
         fields = [
             'studentID', 'student_name', 'student_contact', 'course', 'county',
-            'duration', 'study_session', 'current_semester', 'password'
+            'duration', 'parent_guardian', 'admission_type', 'gender', 'password'
         ]
 
     def __init__(self, *args, **kwargs):
@@ -29,9 +31,42 @@ class StudentRegistrationForm(forms.ModelForm):
         return cleaned
 
     def save(self, commit=True):
-        return super().save(commit=commit)
+        student = super().save(commit=False)
+        # Automatically set semester to 1 and check nominal roll for new students
+        student.current_semester = 1
+        student.has_registered_next_semester = True
+        if commit:
+            student.save()
+        return student
 
 
+# Lecturer Evaluation Form
+class LecturerEvaluationForm(forms.ModelForm):
+    lecturer = forms.ModelChoiceField(
+        queryset=Teacher.objects.all(),
+        label='Lecturer',
+        required=True
+    )
+
+    class Meta:
+        model = LecturerEvaluation
+        fields = [
+            'lecturer',
+            'dressing_code',
+            'content_delivery',
+            'support_approachability',
+            'class_management',
+            'communication_skills',
+            'comments',
+        ]
+        widgets = {
+            'dressing_code': forms.RadioSelect(choices=[(i, str(i)) for i in range(1, 6)]),
+            'content_delivery': forms.RadioSelect(choices=[(i, str(i)) for i in range(1, 6)]),
+            'support_approachability': forms.RadioSelect(choices=[(i, str(i)) for i in range(1, 6)]),
+            'class_management': forms.RadioSelect(choices=[(i, str(i)) for i in range(1, 6)]),
+            'communication_skills': forms.RadioSelect(choices=[(i, str(i)) for i in range(1, 6)]),
+            'comments': forms.Textarea(attrs={'rows': 3, 'placeholder': 'Additional comments...'}),
+        }
 class StudentUpdateForm(StudentRegistrationForm):
     """Update form with optional unit assignment capability."""
     assign_units_semester = forms.IntegerField(required=False, min_value=1, max_value=6)
@@ -126,5 +161,179 @@ class ReportsFilterForm(forms.Form):
         if date_to:
             qs = qs.filter(registration_date__lte=date_to)
         return qs.distinct()
+
+class TeacherStudentFilterForm(forms.Form):
+    """Form for filtering students in teacher dashboard."""
+    unit = forms.ModelChoiceField(
+        queryset=Unit.objects.none(), 
+        required=False, 
+        empty_label="Select Unit",
+        help_text="Filter by unit (only shows your assigned units)"
+    )
+    course = forms.ModelChoiceField(
+        queryset=Course.objects.all(), 
+        required=False, 
+        empty_label="Select Course",
+        help_text="Filter by course/class"
+    )
+    semester = forms.IntegerField(
+        required=False, 
+        min_value=1, 
+        max_value=6,
+        widget=forms.NumberInput(attrs={'placeholder': 'Semester (1-6)'}),
+        help_text="Filter by semester"
+    )
+    
+    def __init__(self, teacher=None, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if teacher:
+            # Only show units assigned to this teacher
+            assigned_units = teacher.get_active_assignments().values_list('unit', flat=True)
+            self.fields['unit'].queryset = Unit.objects.filter(unit_code__in=assigned_units)
+    
+    def clean(self):
+        cleaned_data = super().clean()
+        unit = cleaned_data.get('unit')
+        course = cleaned_data.get('course')
+        semester = cleaned_data.get('semester')
+        
+        # At least one field must be provided
+        if not any([unit, course, semester]):
+            raise forms.ValidationError("Please select at least one filter criteria (unit, course, or semester).")
+        
+        return cleaned_data
+    
+    def filter_queryset(self, teacher=None):
+        """Return filtered queryset of students based on provided filters."""
+        qs = Student.objects.select_related('course').all()
+        
+        unit = self.cleaned_data.get('unit')
+        course = self.cleaned_data.get('course')
+        semester = self.cleaned_data.get('semester')
+        
+        # Apply course filter first (most general filter)
+        if course:
+            qs = qs.filter(course=course)
+        
+        # Apply unit filter
+        if unit:
+            # Verify teacher is assigned to this unit
+            if teacher:
+                teacher_assignment = TeacherUnitAssignment.objects.filter(
+                    teacher=teacher,
+                    unit=unit,
+                    is_active=True
+                ).first()
+                if not teacher_assignment:
+                    return Student.objects.none()  # Return empty queryset if not assigned
+            
+            # Filter students whose course includes this unit
+            # Only use units from the database (course-unit relationships), not registered_units
+            qs = qs.filter(course__courseunit__unit=unit).distinct()
+        
+        # Apply semester filter
+        if semester:
+            # First try registered_units, then fall back to current_semester
+            students_with_registered_semester = qs.filter(registered_units__semester=semester)
+            students_with_current_semester = qs.filter(current_semester=semester)
+            
+            # Combine both approaches
+            qs = (students_with_registered_semester | students_with_current_semester).distinct()
+        
+        return qs.distinct().order_by('student_name')
+
+
+# Club Forms
+class ClubForm(forms.ModelForm):
+    """Form for creating and editing clubs"""
+    
+    class Meta:
+        model = Club
+        fields = ['name', 'description', 'logo', 'patron', 'is_active']
+        widgets = {
+            'description': forms.Textarea(attrs={'rows': 4, 'placeholder': 'Describe the club\'s purpose and activities...'}),
+            'name': forms.TextInput(attrs={'placeholder': 'Enter club name'}),
+        }
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Sort teachers by name for easier selection
+        self.fields['patron'].queryset = Teacher.objects.filter(is_active=True).order_by('teacher_name')
+
+
+class ClubJoinRequestForm(forms.ModelForm):
+    """Form for students to request joining a club"""
+    
+    class Meta:
+        model = ClubJoinRequest
+        fields = ['club', 'interest_reason']
+        widgets = {
+            'interest_reason': forms.Textarea(attrs={
+                'rows': 4, 
+                'placeholder': 'Explain why you want to join this club and what you can contribute...'
+            }),
+            'club': forms.Select(attrs={'class': 'form-control'}),
+        }
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Only show active clubs that are accepting new members
+        self.fields['club'].queryset = Club.objects.filter(is_active=True).order_by('name')
+        self.fields['club'].empty_label = "Select a club to join"
+    
+    def clean(self):
+        cleaned_data = super().clean()
+        club = cleaned_data.get('club')
+        student = getattr(self, 'student', None)
+        
+        if club and student:
+            # Check if student already has a pending or accepted request for this club
+            existing_request = ClubJoinRequest.objects.filter(
+                student=student, 
+                club=club
+            ).first()
+            
+            if existing_request:
+                if existing_request.status == 'pending':
+                    raise forms.ValidationError(f"You already have a pending request to join {club.name}.")
+                elif existing_request.status == 'accepted':
+                    raise forms.ValidationError(f"You are already a member of {club.name}.")
+            
+            # Check if student is already a member
+            existing_membership = ClubMembership.objects.filter(
+                student=student, 
+                club=club, 
+                is_active=True
+            ).first()
+            
+            if existing_membership:
+                raise forms.ValidationError(f"You are already a member of {club.name}.")
+        
+        return cleaned_data
+
+
+class ClubRequestReviewForm(forms.ModelForm):
+    """Form for teachers to review club join requests"""
+    
+    class Meta:
+        model = ClubJoinRequest
+        fields = ['status', 'review_notes']
+        widgets = {
+            'review_notes': forms.Textarea(attrs={
+                'rows': 3, 
+                'placeholder': 'Add any notes about your decision...'
+            }),
+            'status': forms.Select(attrs={'class': 'form-control'}),
+        }
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Only show pending requests for review
+        if self.instance and self.instance.status != 'pending':
+            self.fields['status'].choices = [
+                ('pending', 'Pending'),
+                ('accepted', 'Accepted'),
+                ('rejected', 'Rejected'),
+            ]
 
 

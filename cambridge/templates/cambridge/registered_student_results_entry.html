@@ -33,6 +33,14 @@
             color: white;
             padding: 15px 0;
             box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 200;
+        }
+        body {
+            padding-top: 100px; /* Adjust to match the fixed ribbon height + gap */
         }
         
         .college-logo {
@@ -386,7 +394,7 @@
         <!-- Selection Controls -->
         <div class="selection-card">
             <div class="row">
-                <div class="col-md-5 mb-3">
+                <div class="col-md-4 mb-3">
                     <label for="unitSelect" class="form-label">Select Unit:</label>
                     <select id="unitSelect" class="form-select" required>
                         <option value="">-- Select Unit --</option>
@@ -395,7 +403,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-4 mb-3">
+                <div class="col-md-3 mb-3">
                     <label for="semesterSelect" class="form-label">Select Semester:</label>
                     <select id="semesterSelect" class="form-select" required>
                         <option value="">-- Select Semester --</option>
@@ -404,7 +412,11 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-3 d-flex align-items-end">
+                <div class="col-md-3 mb-3">
+                    <label for="entryCohortInput" class="form-label">Cohort:</label>
+                    <input type="text" id="entryCohortInput" class="form-control" placeholder="e.g. 24C">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
                     <button type="button" class="btn btn-primary w-100" id="loadStudentsBtn" disabled>
                         <i class="fas fa-search"></i> Load Students
                     </button>
@@ -443,6 +455,7 @@
                                 <th>Marks (0-100)</th>
                                 <th>Grade</th>
                                 <th>Status</th>
+                                <th>Done</th>
                             </tr>
                         </thead>
                         <tbody id="studentsTableBody">
@@ -535,28 +548,34 @@
             function loadRegisteredStudents() {
                 const unitCode = unitSelect.value;
                 const semester = semesterSelect.value;
-                
+                const entryCohort = document.getElementById('entryCohortInput').value.trim();
+
                 if (!unitCode || !semester) {
                     showAlert('Please select both unit and semester.', 'warning');
                     return;
                 }
-                
+
                 // Show loading spinner
                 loadingSpinner.style.display = 'block';
                 studentsTableContainer.style.display = 'none';
                 noStudentsMessage.style.display = 'none';
                 initialMessage.style.display = 'none';
-                
+
                 // Update display labels
                 selectedUnitName.textContent = unitSelect.options[unitSelect.selectedIndex].text;
                 selectedSemester.textContent = semester;
-                
-                // Fetch registered students for the selected unit and semester
-                fetch(`{% url 'cambridge:get_registered_students_for_unit' %}?unit_code=${unitCode}&semester=${semester}`)
+
+                // Build URL with adm_suffix if entry cohort is provided
+                let url = `{% url 'cambridge:get_registered_students_for_unit' %}?unit_code=${unitCode}&semester=${semester}`;
+                if (entryCohort) {
+                    url += `&adm_suffix=${encodeURIComponent(entryCohort)}`;
+                }
+
+                fetch(url)
                     .then(response => response.json())
                     .then(data => {
                         loadingSpinner.style.display = 'none';
-                        
+
                         if (data.success) {
                             if (data.students && data.students.length > 0) {
                                 currentStudents = data.students;
@@ -581,15 +600,18 @@
             
             function displayStudents(students) {
                 studentsTableBody.innerHTML = '';
-                totalStudentsCount.textContent = students.length;
-                
+                let visibleCount = 0;
                 students.forEach((student, index) => {
+                    if (student.has_result) {
+                        // Hide completed units from trainer view
+                        return;
+                    }
+                    visibleCount++;
                     const row = document.createElement('tr');
                     const existingMarks = student.existing_marks !== null ? student.existing_marks : '';
                     const existingGrade = student.existing_grade || '';
-                    
                     row.innerHTML = `
-                        <td>${index + 1}</td>
+                        <td>${visibleCount}</td>
                         <td><strong>${student.student_name}</strong></td>
                         <td>${student.student_id_number}</td>
                         <td>${student.course_code} - ${student.course_name}</td>
@@ -609,14 +631,15 @@
                             </span>
                         </td>
                         <td>
-                            ${student.has_result ? 
-                                '<span class="badge bg-success"><i class="fas fa-check"></i> Has Result</span>' : 
-                                '<span class="badge bg-warning"><i class="fas fa-clock"></i> No Result</span>'
-                            }
+                            <span class="badge bg-warning"><i class="fas fa-clock"></i> No Result</span>
+                        </td>
+                        <td>
+                            <input type="checkbox" class="result-checkbox" data-student-id="${student.student_id}" ${student.has_result ? 'checked disabled' : ''}>
                         </td>
                     `;
                     studentsTableBody.appendChild(row);
                 });
+                totalStudentsCount.textContent = visibleCount;
             }
             
             function updateGrade(input) {
@@ -702,10 +725,21 @@
                 .then(data => {
                     if (data.success) {
                         showAlert(data.message, 'success');
-                        // Reload students to show updated status
+                        // Instantly check and hide rows for students just assigned marks
+                        results.forEach(r => {
+                            const checkbox = document.querySelector(`.result-checkbox[data-student-id='${r.student_id}']`);
+                            if (checkbox) {
+                                checkbox.checked = true;
+                                checkbox.disabled = true;
+                                // Optionally hide the row for instant feedback
+                                const row = checkbox.closest('tr');
+                                if (row) row.style.display = 'none';
+                            }
+                        });
+                        // Optionally, reload students after a short delay to fully sync UI
                         setTimeout(() => {
                             loadRegisteredStudents();
-                        }, 2000);
+                        }, 1000);
                     } else {
                         showAlert(data.message || 'Error saving results.', 'danger');
                         if (data.errors) {

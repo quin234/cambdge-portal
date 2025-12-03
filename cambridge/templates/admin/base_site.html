@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block usertools %}
+    <div id="user-tools">
+        {% if has_permission %}
+            <a href="{% url 'cambridge:results_analysis' %}" class="analyse-results-link">Analyse Results</a> |
+        {% endif %}
+        {{ block.super }}
+    </div>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .analyse-results-link {
+        color: #417690;
+        text-decoration: none;
+        font-weight: bold;
+    }
+    .analyse-results-link:hover {
+        color: #205067;
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}

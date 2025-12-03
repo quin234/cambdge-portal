@@ -1,0 +1,275 @@
+{% extends 'cambridge/base.html' %}
+{% load static %}
+
+{% block extra_head %}
+    <style>
+        .hero {
+            position: relative;
+            background: linear-gradient(135deg, rgba(26,75,132,.08), rgba(26,75,132,.02));
+            border-radius: 16px;
+            padding: 3rem 2rem;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        .hero:before {
+            content: "";
+            position: absolute;
+            left: -100px;
+            bottom: -100px;
+            width: 280px;
+            height: 280px;
+            background: radial-gradient(closest-side, rgba(230,57,70,.14), rgba(230,57,70,0)); /* var(--secondary-color) */
+            border-radius: 50%;
+            filter: blur(0.5px);
+        }
+        .hero:after {
+            content: "";
+            position: absolute;
+            right: -80px;
+            top: -80px;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(closest-side, rgba(26,75,132,.12), rgba(26,75,132,0));
+            border-radius: 50%;
+        }
+        .hero h1 {
+            font-size: var(--h1-size);
+            line-height: 1.2;
+            margin-bottom: .75rem;
+        }
+        .hero .kicker {
+            display: inline-block;
+            padding: .35rem .75rem;
+            border-radius: 999px;
+            background: rgba(26,75,132,.1);
+            color: var(--primary-color);
+            font-weight: 600;
+            font-size: .85rem;
+            margin-bottom: .75rem;
+        }
+        .hero .lead {
+            font-size: 1.05rem;
+        }
+        .hero .actions .btn {
+            padding-left: 1.25rem;
+            padding-right: 1.25rem;
+        }
+        .hero-illustration {
+            position: relative;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        .hero-illustration img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .feature-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+            margin-top: 1rem;
+        }
+        .feature-chips .chip {
+            background: #ffffff;
+            border: 1px solid rgba(26,75,132,.12);
+            color: var(--text-dark);
+            border-radius: 999px;
+            padding: .35rem .75rem;
+            font-size: .875rem;
+        }
+        .leaders .card img {
+            width: 100%;
+            aspect-ratio: 1 / 1; /* force square */
+            object-fit: cover;
+            display: block;
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+        }
+        .leaders .card {
+            border-top: 4px solid var(--secondary-color);
+        }
+        .leaders .title {
+            font-weight: 700;
+            color: var(--secondary-color);
+            margin-bottom: .25rem;
+        }
+        .leaders .name {
+            color: var(--text-muted);
+            margin-bottom: .5rem;
+        }
+        .leaders .card-body p.small {
+            font-size: 1rem;
+            line-height: 1.7;
+            font-style: italic;
+            color: var(--text-dark);
+            border-left: 3px solid var(--secondary-color);
+            padding-left: .75rem;
+        }
+        footer.site-footer {
+            background: #0f2f58;
+            color: #fff;
+            padding: 2rem 0;
+            margin-top: 2rem;
+        }
+        footer .social a {
+            color: #fff;
+            margin-right: .75rem;
+        }
+        footer .social a:hover { opacity: .85; }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <section class="hero mb-4">
+        <h1 style="
+        font-size: clamp(3rem, 7vw, 5rem);
+        font-weight: 900;
+        background: linear-gradient(90deg, #1a4b84, #2096fa, #66e3c4 90%);
+        color: transparent;
+        -webkit-background-clip: text;
+        background-clip: text;
+        text-shadow: 0 8px 48px rgba(32,150,250,0.15);
+        letter-spacing: 1px;
+        margin-bottom: 1rem;
+    ">
+        Welcome to Voi City Campus
+    </h1>
+        <div class="row align-items-center g-4">
+            <div class="col-12 col-lg-7">
+   
+                <p class="lead mb-3">
+                    Education at Voi City Campus goes beyond the classroom. Here, you will benefit from quality academic programs, dedicated teachers, and hands-on learning opportunities. Our campus offers a vibrant sports culture with teams and activities that promote teamwork, fitness, and healthy competition. You can also get involved in clubs, leadership opportunities, and social events that help you grow, make friends, and explore your interests. Join Voi City Campus to be part of a community that values education, encourages personal growth, and makes every aspect of campus life enriching and exciting.
+                </p>
+                <div class="actions d-flex flex-wrap gap-2 mt-3">
+                    <a href="{% url 'cambridge:login' %}" class="btn btn-primary">
+                        Proceed to Student Login
+                    </a>
+                    <a href="{% url 'cambridge:students_clubs' %}" class="btn btn-outline-primary">
+                        Explore Clubs & Societies
+                    </a>
+                </div>
+                <div class="feature-chips">
+                    <span class="chip"><i class="fa-solid fa-book-open me-1"></i> Results & Units</span>
+                    <span class="chip"><i class="fa-solid fa-building me-1"></i> Hostel Booking</span>
+                    <span class="chip"><i class="fa-solid fa-sack-dollar me-1"></i> Fee Overview</span>
+                    <span class="chip"><i class="fa-solid fa-users me-1"></i> Clubs & Activities</span>
+                </div>
+            </div>
+            <div class="col-12 col-lg-5">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Register as a New Student</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" action="{% url 'cambridge:register_student' %}">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label">Full Name</label>
+                                <input type="text" name="full_name" class="form-control" placeholder="Enter your full name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Phone Number</label>
+                                <input type="tel" name="phone_number" class="form-control" placeholder="e.g. 0799 123 456" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Gender</label>
+                                <select name="gender" class="form-select" required>
+                                    <option value="" selected disabled>Select gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Location</label>
+                                <input type="text" name="location" class="form-control" placeholder="e.g. Voi, Taita Taveta" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Course</label>
+                                <select name="course" class="form-select" required>
+                                    <option value="" selected disabled>Select a course</option>
+                                    {% for c in courses %}
+                                        <option value="{{ c.course_code }}">{{ c.course_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">KCSE Grade (optional)</label>
+                                <input type="text" name="kcse_grade" class="form-control" placeholder="e.g. C+, B, or None">
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">Register Now</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="leaders">
+        <div class="row g-4">
+            <div class="col-12 col-md-4">
+                <div class="card h-100">
+                    <img src="{% static 'cambridge/images/principal.jpg' %}" alt="Principal" />
+                    <div class="card-body">
+                        <div class="title">Principal</div>
+                        <div class="name">Voi City Campus</div>
+                        <p class="mb-0 small">
+                            “At Voi City Campus, we are committed to empowering students with knowledge, integrity, and the drive to excel both academically and personally. Together, we build futures filled with promise and achievement.”
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="card h-100">
+                    <img src="{% static 'cambridge/images/registrar.jpg' %}" alt="Registrar" />
+                    <div class="card-body">
+                        <div class="title">Registrar</div>
+                        <div class="name">Voi City Campus</div>
+                        <p class="mb-0 small">
+                            “Your journey matters — every record, every step, and every success contributes to your academic story. Stay focused and determined.”
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="card h-100">
+                    <img src="{% static 'cambridge/images/dean.jpg' %}" alt="Dean" />
+                    <div class="card-body">
+                        <div class="title">Dean</div>
+                        <div class="name">Voi City Campus</div>
+                        <p class="mb-0 small">
+                            “At Voi City Campus, learning is not just about knowledge but also about character and leadership. Strive to make an impact.”
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-12 col-md-6 mb-3 mb-md-0">
+                    <div class="fw-semibold">Voi City Campus</div>
+                    <div class="small text-white-50">+254 799 786 754</div>
+                </div>
+                <div class="col-12 col-md-6 text-md-end">
+                    <div class="social mb-2">
+                        <a href="#" aria-label="Facebook"><i class="fab fa-facebook fa-lg"></i></a>
+                        <a href="#" aria-label="Twitter/X"><i class="fab fa-x-twitter fa-lg"></i></a>
+                        <a href="#" aria-label="Instagram"><i class="fab fa-instagram fa-lg"></i></a>
+                        <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin fa-lg"></i></a>
+                    </div>
+                    <div class="small">© 2025 BYTEFLOW SOLUTIONS| All Rights Reserved</div>
+                </div>
+            </div>
+        </div>
+    </footer>
+{% endblock %}
+
+

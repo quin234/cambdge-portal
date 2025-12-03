@@ -1,4 +1,5 @@
 {% load static %}
+{% load cambridge_extras %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -33,6 +34,14 @@
             color: white;
             padding: 15px 0;
             box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 200;
+        }
+        body {
+            padding-top: 100px; /* Adjust to match the fixed ribbon height + gap */
         }
         
         .college-logo {
@@ -198,57 +207,97 @@
         
         .units-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 20px;
-            margin-top: 30px;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 14px;
+            margin-top: 18px;
         }
         
         .unit-card {
             background: white;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-            padding: 25px;
-            transition: all 0.3s ease;
-            border: 2px solid transparent;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            padding: 12px 14px;
+            transition: all 0.18s ease;
+            border: 1px solid transparent;
+            min-height: 64px;
         }
         
         .unit-card.compact {
-            padding: 20px;
+            padding: 10px 12px;
         }
         
         .unit-card.compact .unit-header {
-            margin-bottom: 15px;
+            margin-bottom: 8px;
         }
         
         .unit-card.compact .unit-icon {
-            width: 40px;
-            height: 40px;
-            min-width: 40px;
-            min-height: 40px;
-            font-size: 16px;
-            margin-right: 12px;
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+            min-height: 36px;
+            font-size: 14px;
+            margin-right: 10px;
         }
         
         .unit-card.compact .unit-info h4 {
-            font-size: 16px;
-            margin-bottom: 3px;
-        }
-        
-        .unit-card.compact .unit-info .unit-code {
-            font-size: 13px;
-            color: var(--primary-color);
+            font-size: 14px;
+            margin: 0 0 2px 0;
+            line-height: 1.1;
             font-weight: 600;
         }
         
+        .unit-card.compact .unit-info .unit-code {
+            font-size: 12px;
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-top: 2px;
+        }
+        
         .unit-card.compact .btn-manage {
-            padding: 10px 20px;
-            font-size: 14px;
+            padding: 8px 12px;
+            font-size: 13px;
         }
         
         .unit-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
-            border-color: var(--primary-color);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+            border-color: rgba(0,123,255,0.12);
+        }
+
+        /* Layout tweaks for unit cards */
+        .unit-card .unit-header {
+            display: flex;
+            align-items: center;
+        }
+
+        .unit-card .unit-info {
+            flex: 1 1 auto;
+        }
+
+        .unit-card .unit-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        /* Course filter alignment */
+        .course-filter-row {
+            align-items: end;
+        }
+
+        /* Grouped units container - present as a responsive grid to align with other sections */
+        #groupedUnitsContainer {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+            align-items: start;
+        }
+
+        /* Each semester card should fill its grid cell */
+        #groupedUnitsContainer .card {
+            height: 100%;
         }
         
         .unit-header {
@@ -473,6 +522,162 @@
             }
         }
     </style>
+    <style>
+        /* Layout container for sidebar and main content */
+        .dashboard-layout {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+        /* Drawer styles for mobile nav and fixed sidebar for desktop */
+        .drawer-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.3);
+            z-index: 99;
+        }
+        .drawer {
+            position: fixed;
+            top: 100px; /* Increased offset below top ribbon */
+            left: 0;
+            height: calc(100vh - 100px);
+            width: 250px;
+            background: #fff;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.08);
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+        }
+        .drawer.open {
+            transform: translateX(0);
+        }
+        .drawer-header {
+            padding: 1.5rem 1rem 1rem 1rem;
+            background: #1976d2;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            flex-direction: column;
+            position: relative;
+        }
+        .profile-pic {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #fff;
+            margin-bottom: 0.5rem;
+        }
+        .profile-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        .profile-role {
+            font-size: 0.95rem;
+            opacity: 0.85;
+        }
+        .drawer-nav {
+            flex: 1;
+            padding: 1rem 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .drawer-nav a {
+            display: flex;
+            align-items: center;
+            padding: 0.85rem 1.5rem;
+            color: #333;
+            text-decoration: none;
+            font-size: 1rem;
+            transition: background 0.15s;
+        }
+        .drawer-nav a:hover {
+            background: #f0f4fa;
+            color: #1976d2;
+        }
+        .drawer-nav i {
+            margin-right: 1rem;
+            font-size: 1.2em;
+            width: 24px;
+            text-align: center;
+        }
+        .drawer-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        .menu-btn {
+            display: inline-block;
+            background: none;
+            border: none;
+            font-size: 1.7rem;
+            margin: 1rem 0 0 1rem;
+            color: #1976d2;
+            cursor: pointer;
+            z-index: 101;
+            position: relative;
+        }
+        .main-content {
+            flex: 1 1 0%;
+            margin-left: 0;
+            padding: 1.5rem 1rem;
+            transition: margin-left 0.3s;
+            min-width: 0;
+        }
+        @media (min-width: 900px) {
+            .drawer {
+                transform: translateX(0);
+                position: fixed;
+                left: 0;
+                top: 100px;
+                width: 250px;
+                min-width: 250px;
+                max-width: 250px;
+                height: calc(100vh - 100px);
+                box-shadow: 2px 0 8px rgba(0,0,0,0.08);
+            }
+            .drawer-overlay {
+                display: none !important;
+            }
+            .dashboard-layout {
+                flex-direction: row;
+            }
+            .main-content {
+                margin-left: 250px;
+                width: calc(100% - 250px);
+                max-width: calc(100% - 250px);
+                margin-top: 100px;
+            }
+            .menu-btn {
+                display: none;
+            }
+        }
+        @media (max-width: 899px) {
+            .drawer {
+                width: 250px;
+                min-width: 250px;
+                max-width: 80vw;
+                top: 100px;
+                height: calc(100vh - 100px);
+            }
+            .drawer-overlay.open {
+                display: block;
+            }
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                max-width: 100%;
+            }
+        }
+    </style>
 </head>
 <body>
     <!-- Top Ribbon -->
@@ -484,12 +689,12 @@
                         <img src="{% static 'cambridge/images/logo.png' %}" alt="Cambridge Universal College Logo">
                         <div class="login-header">
                             <h1>Cambridge Universal College</h1>
-                            <p class="subtitle">Teacher Portal</p>
+                            <p class="subtitle">Lecturer Portal</p>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-4 text-center">
-                    <h4>Karibu Kianzala, {{ teacher.teacher_name }}</h4>
+                    <h4>Welcome, {{ teacher.teacher_name }}</h4>
                 </div>
                 <div class="col-md-4 text-end">
                     <a href="{% url 'cambridge:teacher_logout' %}" class="logout-btn">
@@ -500,51 +705,34 @@
         </div>
     </div>
     
-    <div class="dashboard-container">
-        <!-- Sidebar -->
-        <div class="sidebar">
-            <div class="profile-section">
-                <img src="{% static 'cambridge/images/profilephoto.png' %}" alt="Profile" class="profile-image">
-                <div class="user-info">
-                    <h4>{{ teacher.teacher_name }}</h4>
-                    <p>{{ teacher.teacher_id }}</p>
-                    <p>{{ teacher.department }}</p>
-                </div>
-            </div>
-            
-            <nav class="sidebar-nav">
-                <ul class="nav flex-column">
-                    <li class="nav-item">
-                        <a class="nav-link active" href="#" onclick="showSection('dashboard')">
-                            <i class="fas fa-tachometer-alt"></i> Dashboard
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#" onclick="showSection('units')">
-                            <i class="fas fa-book"></i> My Units
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#" onclick="showSection('results')">
-                            <i class="fas fa-chart-line"></i> Results
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'cambridge:registered_student_results_entry' %}">
-                            <i class="fas fa-edit"></i> Results Entry
-                        </a>
-                    </li>
-                    {% if system_settings.teacher_self_assignment_enabled %}
-                    <li class="nav-item">
-                        <a class="nav-link" href="#" onclick="showSection('self-assign')">
-                            <i class="fas fa-plus-circle"></i> Select Units
-                        </a>
-                    </li>
-                    {% endif %}
-                </ul>
-            </nav>
+    <!-- Responsive Drawer Overlay -->
+    <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+    <!-- Side Drawer Navigation -->
+    <nav class="drawer" id="drawerNav">
+        <div class="drawer-header">
+            <button class="drawer-close" onclick="closeDrawer()" aria-label="Close Menu"><i class="fas fa-times"></i></button>
+            <img src="https://ui-avatars.com/api/?name={{ teacher.teacher_name|default:user.username }}&background=1976d2&color=fff&size=128" alt="Profile" class="profile-pic">
+            <div class="profile-name">{{ teacher.teacher_name|default:user.username }}</div>
+            <div class="profile-role">Teacher</div>
         </div>
-        
+        <div class="drawer-nav" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+                <a href="#" onclick="showSection('dashboard'); closeDrawer();"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="#" onclick="showSection('units'); closeDrawer();"><i class="fas fa-book"></i> My Units</a>
+                <a href="#" onclick="showSection('results'); closeDrawer();"><i class="fas fa-chart-bar"></i> Results</a>
+                <a href="{% url 'cambridge:registered_student_results_entry' %}"><i class="fas fa-pen"></i> Results Entry</a>
+                {% if system_settings.teacher_self_assignment_enabled %}
+                <a href="#" onclick="showSection('self-assign'); closeDrawer();"><i class="fas fa-list-check"></i> Select Units</a>
+                {% endif %}
+                <a href="#" onclick="showSection('student-search'); closeDrawer();"><i class="fas fa-search"></i> Search Student</a>
+                <a href="#" onclick="showSection('student-filter'); closeDrawer();"><i class="fas fa-filter"></i> Filter Students</a>
+            </div>
+        </div>
+           
+    </nav>
+    <!-- Menu Button for Mobile -->
+    <button class="menu-btn" onclick="openDrawer()" aria-label="Open Menu"><i class="fas fa-bars"></i></button>
+    <div class="dashboard-layout">
         <!-- Main Content -->
         <div class="main-content">
             <!-- Dashboard Section -->
@@ -556,7 +744,7 @@
                         </div>
                         <div class="welcome-text">
                             <h2>Welcome to Your Dashboard</h2>
-                            <p>Manage your assigned units and student results</p>
+                            <p>Manage your Assigned units and student Results</p>
                         </div>
                     </div>
                     
@@ -570,24 +758,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="col-md-3">
-                            <div class="card text-center">
-                                <div class="card-body">
-                                    <i class="fas fa-users fa-3x text-success mb-3"></i>
-                                    <h5 class="card-title">Total Students</h5>
-                                    <p class="card-text display-6 text-success">360</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="card text-center">
-                                <div class="card-body">
-                                    <i class="fas fa-calendar fa-3x text-info mb-3"></i>
-                                    <h5 class="card-title">Current Semester</h5>
-                                    <p class="card-text display-6 text-info">{{ current_semester }}</p>
-                                </div>
-                            </div>
-                        </div>
+                       
                         <div class="col-md-3">
                             <div class="card text-center">
                                 <div class="card-body">
@@ -619,7 +790,7 @@
                                         </div>
                                         <div class="col-md-6">
                                             <div class="d-grid">
-                                                <button id="signOutBtn" class="btn btn-danger btn-lg" onclick="signOut()" disabled>
+                                                <button id="signOutBtn" class="btn btn-danger btn-lg" onclick="signOut()">
                                                     <i class="fas fa-sign-out-alt"></i> Sign Out
                                                 </button>
                                             </div>
@@ -683,12 +854,165 @@
                     </div>
                 </div>
             </div>
+             <!-- Student Search Section -->
+            <div id="student-search" class="content-section" style="display:none;">
+                <div class="welcome-card">
+                    <h3 class="mb-4"><i class="fas fa-search"></i> Search Student</h3>
+                    <form id="studentSearchForm" onsubmit="searchStudent(event)">
+                        <div class="mb-3">
+                            <label for="admissionNumberInput" class="form-label">Admission Number</label>
+                            <input type="text" class="form-control" id="admissionNumberInput" placeholder="Enter full or partial admission number" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Search</button>
+                    </form>
+                    <div id="studentDetailsResult" class="mt-4">
+                        <div class="alert alert-info">Enter full or partial admission number to search for students</div>
+                    </div>
+                </div>
+            </div>
             
+            <!-- Student Filter Section -->
+            <div id="student-filter" class="content-section" style="display:none;">
+                <div class="welcome-card">
+                    <h3 class="mb-4"><i class="fas fa-filter"></i> Filter Students by Unit, Class & Semester</h3>
+                    <p class="text-muted mb-4">Select any combination of filters below. At least one filter is required.</p>
+                    
+                    <!-- Filter Form -->
+                    <form id="studentFilterForm" class="mb-3">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="filterUnit" class="form-label">Unit</label>
+                                    <input type="text" class="form-control mb-2" id="unitSearchBox" placeholder="Type to search units...">
+                                    <select class="form-select" id="filterUnit">
+                                        <option value="">Select Unit</option>
+                                    </select>
+                                    <small class="form-text text-muted">Filter by unit (shows all units, live search supported)</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="filterCourse" class="form-label">Course</label>
+                                    <select class="form-select" id="filterCourse">
+                                        <option value="">Select Course</option>
+                                        {% for course in filter_form.course.field.queryset %}
+                                            <option value="{{ course.id }}">{{ course.course_code }} - {{ course.course_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <small class="form-text text-muted">Filter by course/class</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="filterSemester" class="form-label">Semester</label>
+                                    <input type="number" class="form-control" id="filterSemester" min="1" max="6" placeholder="Semester (1-6)">
+                                    <small class="form-text text-muted">Filter by semester</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-filter"></i> Filter Students
+                                </button>
+                                <button type="button" class="btn btn-secondary ms-2" onclick="clearFilterForm()">
+                                    <i class="fas fa-times"></i> Clear
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    
+                    <!-- Loading Spinner -->
+                    <div id="filterLoadingSpinner" class="text-center py-5" style="display: none;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Filtering students...</p>
+                    </div>
+                    
+                    <!-- Results Section -->
+                    <div id="filterResults" class="mt-4" style="display: none;">
+                        <div class="card">
+                            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-users"></i> Filtered Students
+                                    <span id="studentCount" class="badge bg-light text-dark ms-2">0</span>
+                                </h5>
+                                <small id="appliedFilters" class="text-light"></small>
+                            </div>
+                            <div class="card-body">
+                                <div id="studentsTableContainer">
+                                    <!-- Students will be loaded here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- No Results Message -->
+                    <div id="noFilterResults" class="alert alert-warning mt-4" style="display: none;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>No students found</strong> matching the selected criteria.
+                    </div>
+                    
+                    <!-- Initial Message -->
+                    <div id="initialFilterMessage" class="alert alert-info mt-4">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>Select filters above to search for students.</strong>
+                    </div>
+                </div>
+            </div>
             <!-- Units Section -->
             <div id="units" class="content-section">
                 <div class="welcome-card">
                     <h3 class="mb-4"><i class="fas fa-book"></i> My Assigned Units</h3>
-                    
+                    <!-- Course filter: choose a course to view its units grouped by semester -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="courseSelect" class="form-label">Filter by Course</label>
+                            <form id="courseFilterForm" method="get" action="">
+                                <div class="input-group">
+                                    <select id="courseSelect" name="course" class="form-select">
+                                        <option value="">-- All Courses --</option>
+                                        {% for course in courses %}
+                                            <option value="{{ course.course_code }}" {% if course.course_code == selected_course_code %}selected{% endif %}>{{ course.course_name }} ({{ course.course_code }})</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button class="btn btn-primary" type="submit"><i class="fas fa-filter"></i> Filter</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" value="1" id="onlyMine" name="only_mine" form="courseFilterForm" {% if only_mine %}checked{% endif %}>
+                                <label class="form-check-label" for="onlyMine">Only my assigned units</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grouped units by semester for selected course -->
+                    {% if grouped_units_list %}
+                        <div id="groupedUnitsContainer" class="mb-3">
+                            <h5>Units for selected course</h5>
+                            {% for group in grouped_units_list %}
+                                <div class="card mb-2">
+                                    <div class="card-header bg-light">
+                                        <strong>Semester: {{ group.semester }}</strong>
+                                    </div>
+                                    <div class="card-body py-2">
+                                        <ul class="list-unstyled mb-0">
+                                            {% for item in group.units %}
+                                                <li class="mb-1">{{ item.unit.unit_name }} ({{ item.unit.unit_code }})</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% elif selected_course_code %}
+                        <div class="alert alert-info">No units found for the selected course.</div>
+                    {% endif %}
+
                     {% if assigned_units %}
                         <div class="units-grid">
                             {% for assignment in assigned_units %}
@@ -1129,6 +1453,123 @@
                 }, 5000);
             }
         });
+
+        // Dynamic course units loading (AJAX) - fetch groups and update DOM
+        document.addEventListener('DOMContentLoaded', function() {
+            const courseSelect = document.getElementById('courseSelect');
+            const onlyMineCheckbox = document.getElementById('onlyMine');
+
+            function buildGroupHtml(groups) {
+                if (!groups || groups.length === 0) return '<div class="alert alert-info">No units found for the selected course.</div>';
+                let html = '';
+                groups.forEach(group => {
+                    html += `<div class="card mb-2">`;
+                    html += `<div class="card-header bg-light"><strong>Semester: ${group.semester}</strong></div>`;
+                    html += `<div class="card-body py-2"><ul class="list-unstyled mb-0">`;
+                    group.units.forEach(item => {
+                        html += `<li class="mb-1">${item.unit_name} (${item.unit_code})</li>`;
+                    });
+                    html += `</ul></div></div>`;
+                });
+                return html;
+            }
+
+            window.fetchAndRenderCourseUnits = async function() {
+                const course = courseSelect ? courseSelect.value : '';
+                const onlyMine = onlyMineCheckbox && onlyMineCheckbox.checked ? '1' : '0';
+                // Use dedicated groupedUnitsContainer id for placement
+                let groupedContainer = document.getElementById('groupedUnitsContainer');
+
+                if (!course) {
+                    // Clear grouped section if no course selected
+                    if (groupedContainer) groupedContainer.innerHTML = '';
+                    return;
+                }
+
+                // show loading
+                if (groupedContainer) groupedContainer.innerHTML = '<div class="text-center py-3"><div class="spinner-border text-primary" role="status"></div><div>Loading units...</div></div>';
+
+                try {
+                    const resp = await fetch(`{% url 'cambridge:fetch_course_units' %}?course_code=${encodeURIComponent(course)}&only_mine=${onlyMine}`);
+                    const data = await resp.json();
+                    if (data.success) {
+                        const html = buildGroupHtml(data.groups);
+                        if (groupedContainer) groupedContainer.innerHTML = html;
+                        // Update URL (no reload) so selection is remembered
+                        try {
+                            const url = new URL(window.location.href);
+                            if (course) url.searchParams.set('course', course); else url.searchParams.delete('course');
+                            if (onlyMine === '1') url.searchParams.set('only_mine', '1'); else url.searchParams.delete('only_mine');
+                            window.history.replaceState({}, '', url.toString());
+                        } catch (e) {
+                            // ignore URL update errors
+                        }
+                    } else {
+                        if (groupedContainer) groupedContainer.innerHTML = `<div class="alert alert-warning">${data.message || 'No units available'}</div>`;
+                    }
+                } catch (err) {
+                    if (groupedContainer) groupedContainer.innerHTML = `<div class="alert alert-danger">Error loading units: ${err.message}</div>`;
+                }
+            }
+
+                if (courseSelect) {
+                courseSelect.addEventListener('change', function() {
+                    fetchAndRenderCourseUnits();
+                });
+                // Also listen to input events for quicker response in some browsers
+                courseSelect.addEventListener('input', function() {
+                    fetchAndRenderCourseUnits();
+                });
+                // Prevent the enclosing form from submitting when Enter is pressed
+                const courseForm = document.getElementById('courseFilterForm');
+                if (courseForm) {
+                    courseForm.addEventListener('submit', function(e) { e.preventDefault(); });
+                }
+            }
+            if (onlyMineCheckbox) {
+                onlyMineCheckbox.addEventListener('change', function() {
+                    // Re-fetch with new filter
+                    fetchAndRenderCourseUnits();
+                });
+            }
+
+            // If a course is already selected on page load, fetch its units
+            // Read URL params to pre-select and auto-fetch if present
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const urlCourse = params.get('course');
+                const urlOnlyMine = params.get('only_mine');
+                if (courseSelect && urlCourse) {
+                    courseSelect.value = urlCourse;
+                }
+                if (onlyMineCheckbox && (urlOnlyMine === '1' || urlOnlyMine === 'true')) {
+                    onlyMineCheckbox.checked = true;
+                }
+            } catch (e) {
+                // ignore
+            }
+            // Try immediate fetch if a value is present; fallback to window load if not triggered reliably.
+            function tryInitialFetch() {
+                try {
+                    if (typeof window.fetchAndRenderCourseUnits !== 'function') return;
+                    const cs = document.getElementById('courseSelect');
+                    const params = new URLSearchParams(window.location.search);
+                    const urlCourse = params.get('course');
+                    // If select has a value, or URL specifies a course, or an option is marked selected, fetch
+                    if (cs && (cs.value || urlCourse || cs.querySelector('option[selected]'))) {
+                        if (!cs.value && urlCourse) cs.value = urlCourse;
+                        window.fetchAndRenderCourseUnits();
+                    }
+                } catch (e) {
+                    // ignore errors
+                    console && console.debug && console.debug('tryInitialFetch error', e);
+                }
+            }
+
+            // Try immediately, and also once the full window load fires (covers edge timing cases)
+            tryInitialFetch();
+            window.addEventListener('load', function() { setTimeout(tryInitialFetch, 50); });
+        });
         
         // Self-Assign Units functionality
         document.addEventListener('DOMContentLoaded', function() {
@@ -1253,7 +1694,7 @@
                 const button = event.target.closest('button');
                 const originalText = button.innerHTML;
                 button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Assigning...';
-                button.disabled = true;
+                button.disabled = false;
                 
                 fetch('{% url "cambridge:assign_unit_to_teacher" %}', {
                     method: 'POST',
@@ -1339,7 +1780,7 @@
                 
                 // Handle Sign In button state
                 if (data.sign_in_disabled) {
-                    signInBtn.disabled = true;
+                    signInBtn.disabled = false;
                     signInBtn.classList.remove('btn-success');
                     signInBtn.classList.add('btn-secondary');
                     signInBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Signed In';
@@ -1352,7 +1793,7 @@
                 
                 // Handle Sign Out button state
                 if (data.sign_out_disabled) {
-                    signOutBtn.disabled = true;
+                    signOutBtn.disabled = false;
                     signOutBtn.classList.remove('btn-danger');
                     signOutBtn.classList.add('btn-secondary');
                     signOutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Signed Out';
@@ -1450,7 +1891,7 @@
                     signInBtn.classList.add('btn-success');
                     signInBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
                     
-                    signOutBtn.disabled = true;
+                    signOutBtn.disabled = false;
                     signOutBtn.classList.remove('btn-danger');
                     signOutBtn.classList.add('btn-secondary');
                     signOutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Sign Out';
@@ -1468,7 +1909,7 @@
                 
                 if (data.status === 'signed_in') {
                     // Teacher is signed in
-                    signInBtn.disabled = true;
+                    signInBtn.disabled = false;
                     signInBtn.classList.add('btn-secondary');
                     signInBtn.classList.remove('btn-success');
                     signInBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Signed In';
@@ -1492,7 +1933,7 @@
                     signInBtn.classList.add('btn-success');
                     signInBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
                     
-                    signOutBtn.disabled = true;
+                    signOutBtn.disabled = false;
                     signOutBtn.classList.remove('btn-danger');
                     signOutBtn.classList.add('btn-secondary');
                     signOutBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Sign Out';
@@ -1597,19 +2038,17 @@
                     });
             };
             
-            // Load weekly attendance report on page load
+            // Load weekly attendance report on page load (after login)
             document.addEventListener('DOMContentLoaded', function() {
-                // Load weekly attendance report after a short delay
-                setTimeout(() => {
-                    loadWeeklyAttendanceReport();
-                }, 500);
+                // Call immediately after login/page load
+                loadWeeklyAttendanceReport();
             });
             
             window.signIn = function() {
                 const signInBtn = document.getElementById('signInBtn');
                 
                 // Disable button and show loading state
-                signInBtn.disabled = true;
+                signInBtn.disabled = false;
                 signInBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing In...';
                 
                 fetch('{% url "cambridge:teacher_sign_in" %}', {
@@ -1647,7 +2086,7 @@
                 const signOutBtn = document.getElementById('signOutBtn');
                 
                 // Disable button and show loading state
-                signOutBtn.disabled = true;
+                signOutBtn.disabled = false;
                 signOutBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing Out...';
                 
                 fetch('{% url "cambridge:teacher_sign_out" %}', {
@@ -1692,6 +2131,280 @@
             };
             
 
+        });
+    </script>
+    <script>
+        // Show only the selected section
+        function showSection(sectionId) {
+            var sections = document.querySelectorAll('.content-section');
+            sections.forEach(function(sec) {
+                sec.style.display = 'none';
+            });
+            var el = document.getElementById(sectionId);
+            if (el) el.style.display = 'block';
+        }
+
+        // Student search logic using backend API
+        function searchStudent(event) {
+            event.preventDefault();
+            var admission = document.getElementById('admissionNumberInput').value.trim();
+            var resultDiv = document.getElementById('studentDetailsResult');
+            if (!admission) {
+                resultDiv.innerHTML = '<div class="alert alert-info">Enter Admission Number to Search</div>';
+                return;
+            }
+            resultDiv.innerHTML = '<div class="text-center py-3"><div class="spinner-border text-primary" role="status"></div><br>Searching...</div>';
+            fetch('/cambridge/teacher/api/search-student/?admission=' + encodeURIComponent(admission))
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.multiple_matches) {
+                            // Handle multiple matches
+                            var studentsHtml = '';
+
+                            data.students.forEach(function(student, index) {
+                                studentsHtml += `
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title">${student.name}</h6>
+                                            <p class="card-text mb-1"><strong>Admission Number:</strong> ${student.admission}</p>
+                                            <p class="card-text mb-1"><strong>Program:</strong> ${student.program}</p>
+                                            <p class="card-text mb-1"><strong>Year of Study:</strong> ${student.year}</p>
+                                            <p class="card-text mb-1"><strong>Gender:</strong> ${student.gender || ''}</p>
+                                            <p class="card-text mb-1"><strong>Admission Type:</strong> ${student.admission_type || ''}</p>
+                                            <p class="card-text mb-1"><strong>Contact:</strong> ${student.contact || ''}</p>
+                                            <p class="card-text mb-1"><strong>County:</strong> ${student.county || ''}</p>
+                                            <a href="/cambridge/teacher/student/${student.student_id}/performance/" class="btn btn-info btn-sm mt-2" target="_blank">
+                                                <i class="fas fa-chart-line"></i> Academic Performance
+                                            </a>
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                            
+                            resultDiv.innerHTML = `
+                                <div class="alert alert-info">
+                                    <strong>${data.message}</strong>
+                                    <p class="mb-0">Please refine your search for more specific results.</p>
+                                </div>
+                                ${studentsHtml}
+                            `;
+                        } else {
+                            // Handle single match
+                            var s = data.student;
+                            resultDiv.innerHTML = `
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">${s.name}</h5>
+                                        <p class="card-text"><strong>Admission Number:</strong> ${s.admission}</p>
+                                        <p class="card-text"><strong>Program:</strong> ${s.program}</p>
+                                        <p class="card-text"><strong>Year of Study:</strong> ${s.year}</p>
+                                        <p class="card-text"><strong>Status:</strong> ${s.status}</p>
+                                        <p class="card-text"><strong>Gender:</strong> ${s.gender || ''}</p>
+                                        <p class="card-text"><strong>Admission Type:</strong> ${s.admission_type || ''}</p>
+                                        <p class="card-text"><strong>Contact:</strong> ${s.contact || ''}</p>
+                                        <p class="card-text"><strong>County:</strong> ${s.county || ''}</p>
+                                        <p class="card-text"><strong>Parent/Guardian:</strong> ${s.parent_guardian || ''}</p>
+                                        <p class="card-text"><strong>Registration Date:</strong> ${s.registration_date || ''}</p>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    } else {
+                        resultDiv.innerHTML = '<div class="alert alert-danger">' + (data.message || 'Student not found.') + '</div>';
+                    }
+                })
+                .catch(() => {
+                    resultDiv.innerHTML = '<div class="alert alert-danger">Error searching for student. Please try again.</div>';
+                });
+        }
+        
+        // Student filtering functionality with AJAX
+        function filterStudents(event) {
+            if (event && typeof event.preventDefault === 'function') {
+                event.preventDefault();
+            }
+            
+            const unit = document.getElementById('filterUnit').value;
+            const course = document.getElementById('filterCourse').value;
+            const semester = document.getElementById('filterSemester').value;
+            
+            // At least one criteria must be selected
+            if (!unit && !course && !semester) {
+                showAlert('Please select at least one filter criteria (unit, course, or semester).', 'warning');
+                return;
+            }
+            
+            // Show loading spinner
+            document.getElementById('filterLoadingSpinner').style.display = 'block';
+            document.getElementById('filterResults').style.display = 'none';
+            document.getElementById('noFilterResults').style.display = 'none';
+            document.getElementById('initialFilterMessage').style.display = 'none';
+            
+            // Build URL with only provided parameters
+            let url = `{% url 'cambridge:filter_students' %}?`;
+            const params = [];
+            if (unit) params.push(`unit=${encodeURIComponent(unit)}`);
+            if (course) params.push(`class=${encodeURIComponent(course)}`);
+            if (semester) params.push(`semester=${encodeURIComponent(semester)}`);
+            url += params.join('&');
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('filterLoadingSpinner').style.display = 'none';
+                    
+                    if (data.success) {
+                        if (data.students && data.students.length > 0) {
+                            displayFilteredStudents(data.students, data.filters);
+                            document.getElementById('filterResults').style.display = 'block';
+                        } else {
+                            document.getElementById('noFilterResults').style.display = 'block';
+                        }
+                    } else {
+                        showAlert(data.message || 'Error filtering students.', 'danger');
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('filterLoadingSpinner').style.display = 'none';
+                    showAlert('Error filtering students: ' + error.message, 'danger');
+                });
+        }
+        
+        function displayFilteredStudents(students, filters) {
+            const studentCount = document.getElementById('studentCount');
+            const appliedFilters = document.getElementById('appliedFilters');
+            const studentsTableContainer = document.getElementById('studentsTableContainer');
+            
+            studentCount.textContent = students.length;
+            
+            // Update applied filters display
+            const filterText = [];
+            if (filters.unit !== 'Any') filterText.push(`Unit: ${filters.unit}`);
+            if (filters.class !== 'Any') filterText.push(`Course: ${filters.class}`);
+            if (filters.semester !== 'Any') filterText.push(`Semester: ${filters.semester}`);
+            appliedFilters.textContent = filterText.join(' | ');
+            
+            // Create table HTML
+            let tableHTML = `
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Current Semester</th>
+                                <th>Gender</th>
+                                <th>Contact</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            students.forEach((student, index) => {
+                tableHTML += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${student.student_id}</td>
+                        <td>${student.student_name}</td>
+                        <td>Semester ${student.current_semester}</td>
+                        <td>${student.gender || 'N/A'}</td>
+                        <td>${student.contact || 'N/A'}</td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            studentsTableContainer.innerHTML = tableHTML;
+        }
+        
+        function clearFilterForm() {
+            document.getElementById('studentFilterForm').reset();
+            document.getElementById('filterResults').style.display = 'none';
+            document.getElementById('noFilterResults').style.display = 'none';
+            document.getElementById('initialFilterMessage').style.display = 'block';
+        }
+        
+        // Add event listener for form submission
+        document.addEventListener('DOMContentLoaded', function() {
+            const filterForm = document.getElementById('studentFilterForm');
+            if (filterForm) {
+                filterForm.addEventListener('submit', filterStudents);
+            }
+            // Live unit search and dropdown population
+            const unitSel = document.getElementById('filterUnit');
+            const unitSearchBox = document.getElementById('unitSearchBox');
+            let unitSearchTimeout;
+
+            function fetchUnits(q) {
+                let url = '/cambridge/teacher/api/list-units/';
+                if (q) url += `?q=${encodeURIComponent(q)}`;
+                fetch(url)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success && Array.isArray(data.units)) {
+                            unitSel.innerHTML = '<option value="">Select Unit</option>';
+                            data.units.forEach(unit => {
+                                unitSel.innerHTML += `<option value="${unit.unit_code}">${unit.unit_code} - ${unit.unit_name}</option>`;
+                            });
+                        }
+                    });
+            }
+
+            // Initial load: all units
+            fetchUnits('');
+
+            // Live search with debounce
+            unitSearchBox.addEventListener('input', function() {
+                clearTimeout(unitSearchTimeout);
+                const q = unitSearchBox.value.trim();
+                unitSearchTimeout = setTimeout(() => {
+                    fetchUnits(q);
+                }, 350);
+            });
+
+            // Auto-filter on changes with debounce
+            const courseSel = document.getElementById('filterCourse');
+            const semesterInp = document.getElementById('filterSemester');
+            function debounce(fn, delay) {
+                let timeoutId;
+                return function() {
+                    clearTimeout(timeoutId);
+                    timeoutId = setTimeout(fn, delay);
+                };
+            }
+            const debouncedAutoFilter = debounce(function() {
+                const hasAny = (unitSel && unitSel.value) || (courseSel && courseSel.value) || (semesterInp && semesterInp.value);
+                if (hasAny) {
+                    filterStudents({ preventDefault: function(){} });
+                }
+            }, 400);
+            if (unitSel) unitSel.addEventListener('change', debouncedAutoFilter);
+            if (courseSel) courseSel.addEventListener('change', debouncedAutoFilter);
+            if (semesterInp) semesterInp.addEventListener('input', debouncedAutoFilter);
+        });
+        
+    </script>
+    <script>
+        function openDrawer() {
+            document.getElementById('drawerNav').classList.add('open');
+            document.getElementById('drawerOverlay').classList.add('open');
+        }
+        function closeDrawer() {
+            document.getElementById('drawerNav').classList.remove('open');
+            document.getElementById('drawerOverlay').classList.remove('open');
+        }
+        // Optional: Close drawer on resize to desktop
+        window.addEventListener('resize', function() {
+            if(window.innerWidth >= 900) {
+                closeDrawer();
+            }
         });
     </script>
 </body>

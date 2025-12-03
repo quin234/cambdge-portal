@@ -1,3 +1,4 @@
+           
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
@@ -1255,11 +1256,7 @@
                  left: 0;
              }
              
-             .main-content {
-                 margin-left: 0;
-                 width: 100%;
-                 padding: 15px;
-             }
+            
              
              .fees-container,
              .hostel-container {
@@ -1348,6 +1345,17 @@
              text-decoration: none;
              background: rgba(108, 117, 125, 0.15);
          }
+         .top-ribbon {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+            padding: 15px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 200;
+         }
          
          .byteflow-logo {
              width: 48px;
@@ -1398,6 +1406,7 @@
         </div>
         <div class="login-header">
             <h1>Cambridge Universal College</h1>
+            <h1>VOI CITY CAMPUS</h1>
             <p class="subtitle">Student Portal</p>
         </div>
         <div class="user-actions">
@@ -1454,6 +1463,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link" href="{% url 'cambridge:clubs-and-society' %}">
+                            <i class="fa-solid fa-handshake"></i> Clubs & Society
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link" href="#" onclick="showSection('nominal-roll'); closeSidebar(); updateMenuToggleVisibility();">
                             <i class="fas fa-clipboard-list"></i> Nominal Roll
                         </a>
@@ -1465,7 +1479,12 @@
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="#" onclick="showSection('change-Password'); closeSidebar(); updateMenuToggleVisibility();">
-                            <i class="fas fa-book"></i> Change Password
+                            <i class="fa-solid fa-lock"></i> Change Password
+                        </a>
+                    </li>
+                     <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showSection('lecturer-evaluation'); closeSidebar(); updateMenuToggleVisibility();">
+                            <i class="fa-solid fa-chart-line"></i> Lecturer Evaluation
                         </a>
                     </li>
                 </ul>
@@ -1475,28 +1494,30 @@
         <!-- Main Content -->
         <div class="main-content">
             <!-- Dashboard Section -->
-            <div id="dashboard" class="content-section active">
+            <div id="dashboard" class="content-section{% if active_section == 'dashboard' or not active_section %} active{% endif %}">
                 <div class="personal-info-card">
                     <div class="profile-header">
                         <img src="{% static 'cambridge/images/profilephoto.png' %}" alt="Profile Photo" class="profile-photo">
                         <div class="profile-info">
-                            <H3> USHAINGIA SASA!!</H3>
+                            <H3> WELCOME</H3>
                             <h2> {{ user_name|default:"Student Name" }}</h2>
                             <p><strong>Admission Number:</strong> {{ student_id|default:"Not available" }}</p>
                             <p><strong>Course:</strong> {{ course_name|default:"Not available" }} ({{ course_code|default:"N/A" }})</p>
+                            <p><strong>Current Semester</strong> {{ current_semester|default:"Not available" }}</p>
+
                             <p><strong>Semesters of Study:</strong> {{ duration|default:"Not available" }} Semesters</p>
                         </div>
                     </div>
                     
                     <div class="info-grid">
-                        <div class="info-item">
+                        <!-- <div class="info-item">
                             <div class="info-label">Full Name</div>
                             <div class="info-value">{{ user_name|default:"Not available" }}</div>
                         </div>
                         <div class="info-item">
                             <div class="info-label">Admission Number</div>
                             <div class="info-value">{{ student_id|default:"Not available" }}</div>
-                        </div>
+                        </div> -->
                         <div class="info-item">
                             <div class="info-label">Course</div>
                             <div class="info-value">{{ course_name|default:"Not available" }} ({{ course_code|default:"N/A" }})</div>
@@ -1541,7 +1562,7 @@
                                 <div class="form-check mb-3">
                                     <input class="form-check-input" type="radio" name="register_next_semester" id="register_yes" value="yes" required>
                                     <label class="form-check-label" for="register_yes">
-                                        <strong>Register for Next Semester</strong>
+                                        <strong>Click here to Register for Next Semester</strong>
                                     </label>
                                 </div>
                                 <button type="submit" class="btn btn-primary" id="register-btn">
@@ -1552,7 +1573,7 @@
                             <div class="alert alert-success">
                                 <i class="fas fa-check-circle"></i>
                                 <strong>Registration Complete</strong><br>
-                                You have already registered for the next semester on {{ student.next_semester_registration_date|date:"F j, Y" }}.
+                                You have already registered for Semester {{current_semester}}.
                             </div>
                         {% else %}
                             <div class="alert alert-warning">
@@ -1566,15 +1587,91 @@
             </div>
             {% endif %}
 
+
+         
+            <!-- Lecturer Evaluation Section -->
+            <div id="lecturer-evaluation" class="content-section{% if active_section == 'lecturer-evaluation' %} active{% endif %}" style="min-height: 80vh; align-items: center; justify-content: center;">
+                <div class="card shadow-sm border-0" style="max-width: 600px; width: 100%; margin: 0 auto;">
+                    <div class="card-header bg-success text-white">
+                        <h3 class="mb-0"><i class="fas fa-chalkboard-teacher me-2"></i>Lecturer Evaluation</h3>
+                    </div>
+                    <div class="card-body p-4">
+                        {% if evaluation_submitted %}
+                            <div class="alert alert-success text-center">{{ evaluation_message }}</div>
+                        {% else %}
+                            {% if evaluation_message %}
+                                <div class="alert alert-danger text-center">{{ evaluation_message }}</div>
+                            {% endif %}
+                            <form method="POST" action="">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label for="id_lecturer" class="form-label">Lecturer</label>
+                                    {{ evaluation_form.lecturer }}
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Dressing Code</label>
+                                    {{ evaluation_form.dressing_code }}
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Content Delivery</label>
+                                    {{ evaluation_form.content_delivery }}
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Support & Approachability</label>
+                                    {{ evaluation_form.support_approachability }}
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Class Management</label>
+                                    {{ evaluation_form.class_management }}
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Communication Skills</label>
+                                    {{ evaluation_form.communication_skills }}
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Additional Comments</label>
+                                    {{ evaluation_form.comments }}
+                                </div>
+                                <button type="submit" name="lecturer_evaluation_submit" class="btn btn-success w-100">Submit Evaluation</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+             <!-- Change Password Section -->
+            <div id="change-Password" class="content-section" style="min-height: 80vh; align-items: center; justify-content: center;">
+                <div class="card shadow-sm border-0" style="max-width: 400px; width: 100%;">
+                    <div class="card-header bg-primary text-white">
+                        <h3 class="mb-0"><i class="fas fa-key me-2"></i>Change Password</h3>
+                    </div>
+                    <div class="card-body p-4">
+                        <form id="change-password-form" method="POST" action="{% url 'cambridge:change_password' %}">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="new_password" class="form-label">New Password</label>
+                                <input type="password" class="form-control" id="new_password" name="new_password" required minlength="3" maxlength="100" placeholder="Enter new password">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Update Password</button>
+                        </form>
+                        {% if password_change_success %}
+                        <div class="alert alert-success mt-3 text-center">Password updated successfully.</div>
+                        {% elif password_change_error %}
+                        <div class="alert alert-danger mt-3 text-center">{{ password_change_error }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            
+
             <!-- My Units Section -->
             <div id="my-units" class="content-section">
                 <div class="units-container">
                     <h3 class="mb-4"><i class="fas fa-book"></i> My Units</h3>
                     
                     <div class="mb-3">
-                        <a href="{% url 'cambridge:download_registered_units_pdf' %}?semester={{ current_semester|default:1 }}" class="btn btn-outline-primary">
-                            <i class="fas fa-download"></i> Download Registered Units
-                        </a>
+                        <!-- Download Registered Units (use View & Print) -->
                         <a href="{% url 'cambridge:student_registered_units_print' %}?semester={{ current_semester|default:1 }}" class="btn btn-outline-secondary ms-2" target="_blank">
                             <i class="fas fa-print"></i> View & Print Registered Units
                         </a>
@@ -1628,9 +1725,7 @@
                         <a href="{% url 'cambridge:student_results_print' %}?semester={{ selected_semester|default:'' }}" class="btn btn-outline-secondary me-2" id="printResultsBtn" target="_blank">
                             <i class="fas fa-print"></i> Print Results
                         </a>
-                        <a href="{% url 'cambridge:download_registered_units_pdf' %}?semester={{ selected_semester|default:'' }}" class="btn btn-outline-primary">
-                            <i class="fas fa-download"></i> Download Registered Units
-                        </a>
+                        <!-- Download Registered Units (use View & Print) -->
                         <a href="{% url 'cambridge:student_registered_units_print' %}?semester={{ selected_semester|default:'' }}" class="btn btn-outline-secondary ms-2" target="_blank">
                             <i class="fas fa-book"></i> View Registered Units
                         </a>
@@ -1703,34 +1798,35 @@
                         <div class="col-lg-8">
                             <div class="fee-details-card">
                                 <div class="current-term-info">
-                                    <h4><i class="fas fa-calendar-alt"></i> This is your Balance up to the Current Semester</h4>
+                                    <h4><i class="fas fa-calendar-alt"></i>Pay your School Fees in time to register for units</h4>
                                     <p class="term-display">Semester {{ current_term }}</p>
                                 </div>
                                 
                                 <div class="fee-balance-section">
                                     <h5><i class="fas fa-balance-scale"></i> Fee Balance</h5>
                                     <div class="balance-display">
-                                        {% if balance and balance|floatformat:2 != '0.00' %}
-                                            <span class="balance-amount">KSh {{ balance|floatformat:0 }}</span>
-                                            <span class="balance-label">Outstanding</span>
-                                        {% else %}
-                                            <span class="balance-amount">KSh 0</span>
-                                            <span class="balance-label">No Balance</span>
-                                        {% endif %}
+                                        <span class="balance-amount {% if balance < 500 %}text-success fw-bold{% endif %}">KSh {{ balance|floatformat:2 }}</span>
+                                        <span class="balance-label">{% if balance > 0 %}Outstanding{% else %}No Balance{% endif %}</span>
+                                    </div>
+                                    <div class="fee-breakdown mt-2">
+                                        <div class="breakdown-item">
+                                            <span class="item-label">Total Billed</span>
+                                            <span class="item-amount">KSh {{ total_billed|floatformat:2 }}</span>
+                                        </div>
+                                        <div class="breakdown-item">
+                                            <span class="item-label">Total Paid</span>
+                                            <span class="item-amount">KSh {{ total_paid|floatformat:2 }}</span>
+                                        </div>
                                     </div>
                                 </div>
+                              
                                 
                                 <div class="fee-breakdown">
                                     
-                                    <div class="breakdown-item">
-                                        <span class="item-label">Cambridge Fee</span>
-                                        <span class="item-amount">KSh {{ cambridge_fee|default:0|floatformat:0 }}</span>
-                                    </div>
-
+                                    <!-- Only show the up-to-date balance from finance_web -->
                                     <div class="breakdown-item total">
                                         <span class="item-label">Balance</span>
-                                        <!-- <span class="item-amount">KSh {{ fee_info.balance|floatformat:0 }}</span> -->
-                                        <span class="item-amount">KSh {{ balance }}</span>
+                                        <span class="item-amount">KSh {{ balance|floatformat:2 }}</span>
                                     </div>
                                   
                                 </div>
@@ -1833,7 +1929,7 @@
                                         <button class="btn btn-success" id="confirmHostelBtn" onclick="showBookingMessage()" {% if hostel_booking and hostel_booking.is_booked %}disabled{% endif %}>
                                             <i class="fas fa-check"></i> Confirm Booking
                                         </button>
-                                        <!-- Cancellation via UI is not allowed -->
+                                        
                                     </div>
                                 </div>
                             </div>
@@ -1859,10 +1955,10 @@
                 <div class="placeholder-card">
                     <i class="fas fa-clipboard-list"></i>
                     <h3>Nominal Roll</h3>
-                    <p>Please sign the nominal roll to Proceed to the next Semester.</p>
+                    <p>You cant Register Your Semester at This time</p>
                     <div class="alert alert-info mt-4">
                         <i class="fas fa-info-circle"></i>
-                        <strong>Important:</strong> This is a mandatory requirement for all students. 
+                        <strong>Important:</strong> A Penalty Fee of <strong>300Ksh</strong> Shall be included in your Semester Fee for late registration . 
                     
                     </div>
                 </div>
@@ -1882,9 +1978,10 @@
                             </div>
                             
                             <!-- Download PDF Button -->
+
                             <div class="mb-4">
                                 <div class="row align-items-end">
-                                    <div class="col-md-4">
+                                    <!-- <div class="col-md-4">
                                         <label for="pdf-semester-select" class="form-label"><strong>Select Semester:</strong></label>
                                         <select class="form-select" id="pdf-semester-select">
                                             <option value="{{ current_semester|default:1 }}">Semester {{ current_semester|default:1 }} (Current)</option>
@@ -1894,23 +1991,25 @@
                                                 {% endif %}
                                             {% endfor %}
                                         </select>
-                                    </div>
+                                    </div> -->
                                     <div class="col-md-8">
-                                        <button type="button" class="btn btn-primary" onclick="downloadRegisteredUnitsPDF()" id="download-pdf-btn">
-                                            <i class="fas fa-download"></i> Download
-                                        </button>
+                                        <!-- PDF download button removed; use View & Print Registered Units instead -->
                                         <small class="text-muted d-block mt-1">
-                                            <i class="fas fa-info-circle"></i> Download a PDF report of your registered units for the selected semester.
+                                            <i class="fas fa-info-circle"></i> Download a PDF report of your registered units for your Current semester.
                                         </small>
-                                        <small class="text-muted d-block mt-1">
+                                        <!-- <small class="text-muted d-block mt-1">
                                             <i class="fas fa-info-circle"></i> For Official Unit Registration, Please download the Examination Card From <strong>My-Units</strong> Section.
-                                        </small>
+                                        </small> -->
                                     </div>
                                 </div>
                             </div>
                             
                             <!-- Semester Display (Read-only) -->
                             <div class="semester-display mb-4">
+                                <a href="{% url 'cambridge:student_registered_units_print' %}?semester={{ selected_semester|default:'' }}" class="btn btn-outline-secondary ms-2" target="_blank">
+                            <i class="fas fa-book"></i> Print Registered Units
+                        </a>
+                        
                                 <div class="form-group">
                                     <label for="current-semester" class="form-label"><strong>Current Semester</strong></label>
                                     <input type="text" class="form-control" id="current-semester" value="Semester {{ current_semester|default:1 }}" readonly>
@@ -2365,60 +2464,12 @@
                 });
             }
 
-            // Function to download registered units PDF
-            function downloadRegisteredUnitsPDF() {
-                console.log('downloadRegisteredUnitsPDF function called');
-                try {
-                    const semesterSelect = document.getElementById('pdf-semester-select');
-                    console.log('Semester select element:', semesterSelect);
-                    
-                    if (!semesterSelect) {
-                        console.error('Semester select element not found');
-                        alert('Error: Semester selector not found. Please refresh the page and try again.');
-                        return;
-                    }
-                    
-                    const selectedSemester = semesterSelect.value;
-                    console.log('Selected semester:', selectedSemester);
-                    
-                    if (!selectedSemester) {
-                        alert('Please select a Semester.');
-                        return;
-                    }
-                    
-                    // Create download URL with selected semester
-                    const downloadUrl = `{% url 'cambridge:download_registered_units_pdf' %}?semester=${selectedSemester}`;
-                    console.log('Download URL:', downloadUrl);
-                    
-                    // Open in new tab/window to trigger download
-                    window.open(downloadUrl, '_blank');
-                } catch (error) {
-                    console.error('Error in download Registered Units:', error);
-                    alert('An error occurred while downloading the PDF. Please try again.');
-                }
-            }
-
-            // Make sure the function is available globally
-            window.downloadRegisteredUnitsPDF = downloadRegisteredUnitsPDF;
-
-            // Add event listener as backup
-            document.addEventListener('DOMContentLoaded', function() {
-                const downloadBtn = document.getElementById('download-pdf-btn');
-                if (downloadBtn) {
-                    downloadBtn.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        downloadRegisteredUnitsPDF();
-                    });
-                }
-            });
-
             // Make all functions globally accessible
             window.registerSelectedUnits = registerSelectedUnits;
             window.removeUnitFromSelection = removeUnitFromSelection;
             window.addUnitToSelection = addUnitToSelection;
             window.clearUnitSelection = clearUnitSelection;
             window.updateSelectionDisplay = updateSelectionDisplay;
-            window.downloadRegisteredUnitsPDF = downloadRegisteredUnitsPDF;
 
             // Debug: Log that functions are available
             console.log('Functions made globally accessible:', {
@@ -2426,8 +2477,7 @@
                 removeUnitFromSelection: typeof window.removeUnitFromSelection,
                 addUnitToSelection: typeof window.addUnitToSelection,
                 clearUnitSelection: typeof window.clearUnitSelection,
-                updateSelectionDisplay: typeof window.updateSelectionDisplay,
-                downloadRegisteredUnitsPDF: typeof window.downloadRegisteredUnitsPDF
+                updateSelectionDisplay: typeof window.updateSelectionDisplay
             });
 
             // Function to clear unit selection
@@ -2470,10 +2520,10 @@
                             // Show success message
                             const alertDiv = document.createElement('div');
                             alertDiv.className = 'alert alert-success';
-                            alertDiv.innerHTML = `
+                            alertDiv.innerHTML =`
                                 <i class="fas fa-check-circle"></i>
                                 <strong>Registration Successful!</strong><br>
-                                You have been registered for the next semester. Your current semester has been updated to: ${data.new_study_session}
+                                Welcome back to Campus. You are now in Semester ${data.new_semester}
                             `;
                             
                             // Replace the form with success message
